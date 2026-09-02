@@ -5,9 +5,12 @@ const rateLimit   = require('express-rate-limit');
 const path        = require('path');
 require('dotenv').config();
 
-// ── ENVIRONMENT VARIABLE VALIDATION (Reliability) ──
+// ── ENVIRONMENT VARIABLE VALIDATION (Security) ─────
+// CRITICAL: Never run with a missing or default JWT secret.
+// Set JWT_SECRET in your .env or Render environment variables.
 if (!process.env.JWT_SECRET) {
-  process.env.JWT_SECRET = 'grb_billing_default_secret_key_2026_fallback';
+  console.error('FATAL: JWT_SECRET environment variable is not set. Server cannot start securely.');
+  process.exit(1);
 }
 const recommendedEnv = ['DATABASE_URL', 'SUPABASE_URL', 'SUPABASE_ANON_KEY'];
 const missingEnv = recommendedEnv.filter(key => !process.env[key]);
@@ -16,6 +19,10 @@ if (missingEnv.length > 0) {
 }
 
 const app = express();
+
+// ── SECURITY: Trust first proxy (required for Render / nginx) ──
+// Enables correct client IP detection for rate limiting behind a reverse proxy.
+app.set('trust proxy', 1);
 
 // ── SECURITY: Helmet (secure HTTP headers) ─────────
 app.use(helmet({

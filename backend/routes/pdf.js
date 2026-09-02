@@ -1,11 +1,35 @@
 const express = require('express');
 const pool = require('../db');
 const { generateBillPDF, generateWhatsAppPDF } = require('../pdfHelper');
+const jwt = require('jsonwebtoken');
 
 const router = express.Router();
 
-// ── GET /api/bills/:id/pdf — public PDF download ──
-router.get('/:id/pdf', async (req, res) => {
+// ── Auth helper for PDF route ─────────────────────────────────────────────────
+// PDFs are accessed directly in the browser (not via fetch with headers),
+// so we support both Authorization header AND ?token= query param.
+function authPDF(req, res, next) {
+  const header = req.headers['authorization'];
+  const token  = (header && header.split(' ')[1]) || req.query.token;
+
+  if (!token) {
+    return res.status(401).send('<h2>Access denied. Please login to view this bill.</h2>');
+  }
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    req.user = decoded;
+    next();
+  } catch (err) {
+    if (err.name === 'TokenExpiredError') {
+      return res.status(401).send('<h2>Session expired. Please login again.</h2>');
+    }
+    return res.status(401).send('<h2>Invalid token. Please login again.</h2>');
+  }
+}
+
+// ── GET /api/bills/:id/pdf — authenticated PDF download ──────────────────────
+router.get('/:id/pdf', authPDF, async (req, res) => {
   try {
     const billResult = await pool.query(`
       SELECT b.*, c.phone AS customer_phone 

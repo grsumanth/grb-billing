@@ -1,5 +1,7 @@
 const express = require('express');
 const pool    = require('../db');
+const adminOnly = require('../middleware/adminOnly');
+const { auditLog } = require('../middleware/auditLog');
 const { 
   uploadFullBackupToDrive, 
   downloadBackupFromDrive, 
@@ -24,6 +26,7 @@ router.get('/summary', async (req, res) => {
         COALESCE(SUM(balance_amount),0) AS outstanding_today
       FROM bills
       WHERE DATE(created_at) = CURRENT_DATE
+        AND cancelled_at IS NULL AND deleted_at IS NULL
     `);
 
     const allTime = await pool.query(`
@@ -34,6 +37,7 @@ router.get('/summary', async (req, res) => {
         COALESCE(SUM(amount_paid),0) AS total_paid,
         COALESCE(SUM(balance_amount),0) AS total_outstanding
       FROM bills
+      WHERE cancelled_at IS NULL AND deleted_at IS NULL
     `);
 
     const custCount = await pool.query('SELECT COUNT(*) AS total_customers FROM customers');
@@ -60,7 +64,7 @@ router.get('/outstanding', async (req, res) => {
       SELECT id, customer_name, customer_id, total, amount_paid, 
              balance_amount, payment_status, created_at
       FROM bills
-      WHERE balance_amount > 0
+      WHERE balance_amount > 0 AND cancelled_at IS NULL AND deleted_at IS NULL
     `;
     let params = [];
 
@@ -76,7 +80,7 @@ router.get('/outstanding', async (req, res) => {
     // Total outstanding
     const totalResult = await pool.query(`
       SELECT COALESCE(SUM(balance_amount), 0) AS total_outstanding
-      FROM bills WHERE balance_amount > 0
+      FROM bills WHERE balance_amount > 0 AND cancelled_at IS NULL AND deleted_at IS NULL
     `);
 
     res.json({
@@ -117,7 +121,7 @@ router.get('/daily', async (req, res) => {
         COALESCE(SUM(amount_paid),0) AS paid,
         COALESCE(SUM(balance_amount),0) AS outstanding
       FROM bills
-      WHERE created_at >= $1
+      WHERE created_at >= $1 AND cancelled_at IS NULL AND deleted_at IS NULL
       GROUP BY DATE(created_at)
       ORDER BY date ASC
     `, [cutoffDate.toISOString()]);
@@ -133,7 +137,7 @@ router.get('/daily', async (req, res) => {
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 router.get('/top-products', async (req, res) => {
   try {
-    const limit = parseInt(req.query.limit) || 5;
+    const limit = Math.min(parseInt(req.query.limit, 10) || 5, 100);
 
     const result = await pool.query(`
       SELECT
@@ -157,12 +161,12 @@ router.get('/top-products', async (req, res) => {
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 router.get('/recent-bills', async (req, res) => {
   try {
-    const limit = parseInt(req.query.limit) || 5;
+    const limit = Math.min(parseInt(req.query.limit, 10) || 5, 100);
 
     const result = await pool.query(`
       SELECT id, customer_name, total, gst_amount, amount_paid, balance_amount, payment_status, created_at
       FROM bills
-      WHERE DATE(created_at) = CURRENT_DATE
+      WHERE DATE(created_at) = CURRENT_DATE AND cancelled_at IS NULL AND deleted_at IS NULL
       ORDER BY created_at DESC
       LIMIT $1
     `, [limit]);
@@ -187,7 +191,8 @@ router.get('/customer-history/:id', async (req, res) => {
       `SELECT b.*, c.phone AS customer_phone 
        FROM bills b 
        LEFT JOIN customers c ON b.customer_id = c.id
-       WHERE b.customer_id = $1 OR b.customer_name ILIKE $2 
+       WHERE (b.customer_id = $1 OR b.customer_name ILIKE $2)
+         AND b.cancelled_at IS NULL AND b.deleted_at IS NULL
        ORDER BY b.created_at DESC`,
       [custId, customer.name]
     );
@@ -196,7 +201,8 @@ router.get('/customer-history/:id', async (req, res) => {
       `SELECT bi.product_name, MAX(bi.type) as type, SUM(bi.quantity) as total_qty, COUNT(bi.id) as purchases_count
        FROM bill_items bi
        JOIN bills b ON bi.bill_id = b.id
-       WHERE b.customer_id = $1 OR b.customer_name ILIKE $2
+       WHERE (b.customer_id = $1 OR b.customer_name ILIKE $2)
+         AND b.cancelled_at IS NULL AND b.deleted_at IS NULL
        GROUP BY bi.product_name
        ORDER BY total_qty DESC
        LIMIT 5`,
@@ -221,18 +227,18 @@ router.get('/product-analytics', async (req, res) => {
   try {
     const { range, start_date, end_date } = req.query;
     
-    let dateCondition = '';
+    let dateCondition = 'WHERE b.cancelled_at IS NULL AND b.deleted_at IS NULL';
     let params = [];
     
     if (range === 'today') {
-      dateCondition = 'WHERE b.created_at >= CURRENT_DATE';
+      dateCondition += ' AND b.created_at >= CURRENT_DATE';
     } else if (range === 'week') {
-      dateCondition = "WHERE b.created_at >= DATE_TRUNC('week', NOW())";
+      dateCondition += " AND b.created_at >= DATE_TRUNC('week', NOW())";
     } else if (range === 'month') {
-      dateCondition = "WHERE b.created_at >= DATE_TRUNC('month', NOW())";
+      dateCondition += " AND b.created_at >= DATE_TRUNC('month', NOW())";
     } else if (range === 'custom' && start_date && end_date) {
       params.push(start_date, end_date);
-      dateCondition = 'WHERE b.created_at BETWEEN $1::timestamp AND $2::timestamp + interval \'1 day\'';
+      dateCondition += ` AND b.created_at BETWEEN $1::timestamp AND $2::timestamp + interval '1 day'`;
     }
 
     const query = `
@@ -272,6 +278,7 @@ router.get('/backup-drive-status', async (req, res) => {
         COUNT(CASE WHEN backup_status = 'Pending (Waiting for Payment)' THEN 1 END) AS waiting_payment,
         COUNT(CASE WHEN backup_status = 'Failed' THEN 1 END) AS failed
       FROM bills
+      WHERE cancelled_at IS NULL AND deleted_at IS NULL
     `);
 
     const stats = statsResult.rows[0];
@@ -290,109 +297,230 @@ router.get('/backup-drive-status', async (req, res) => {
 });
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-//  POST /api/reports/backup-drive — manual GDrive backup
+//  POST /api/reports/backup-drive — manual GDrive backup (ADMIN ONLY)
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-router.post('/backup-drive', async (req, res) => {
-  try {
-    const drive = getDriveClient();
-    if (!drive) {
-      return res.status(400).json({ error: 'Google Drive client is not configured.' });
+router.post('/backup-drive',
+  adminOnly,
+  auditLog('BACKUP_DRIVE_TRIGGERED', 'backup'),
+  async (req, res) => {
+    try {
+      const drive = getDriveClient();
+      if (!drive) {
+        return res.status(400).json({ error: 'Google Drive client is not configured.' });
+      }
+
+      // 1. Process any pending/failed bill PDFs
+      await processPendingBackups();
+
+      // 2. Upload full database JSON backup to GDrive
+      const uploadInfo = await uploadFullBackupToDrive();
+
+      res.json({
+        message: 'Backup process completed successfully.',
+        file_id: uploadInfo.id,
+        file_name: uploadInfo.name,
+        link: uploadInfo.webViewLink
+      });
+    } catch (err) {
+      console.error('Manual backup error:', err.message);
+      res.status(500).json({ error: 'Failed to complete Google Drive backup.' });
     }
-
-    // 1. Process any pending/failed bill PDFs
-    await processPendingBackups();
-
-    // 2. Upload full database JSON backup to GDrive
-    const uploadInfo = await uploadFullBackupToDrive();
-
-    res.json({
-      message: 'Backup process completed successfully.',
-      file_id: uploadInfo.id,
-      file_name: uploadInfo.name,
-      link: uploadInfo.webViewLink
-    });
-  } catch (err) {
-    console.error('Manual backup error:', err.message);
-    res.status(500).json({ error: 'Failed to complete Google Drive backup: ' + err.message });
   }
-});
+);
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-//  GET /api/reports/backup-drive-list — list database JSON backups from GDrive
+//  GET /api/reports/backup-drive-list — list DB JSON backups (ADMIN ONLY)
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-router.get('/backup-drive-list', async (req, res) => {
-  try {
-    const list = await downloadBackupFromDrive();
-    res.json(list);
-  } catch (err) {
-    console.error('List backup files error:', err.message);
-    res.status(500).json({ error: 'Failed to retrieve backup list from Google Drive: ' + err.message });
-  }
-});
-
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-//  POST /api/reports/backup-drive-restore — restore database from a GDrive file ID
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-router.post('/backup-drive-restore', async (req, res) => {
-  try {
-    const { file_id } = req.body;
-    if (!file_id) {
-      return res.status(400).json({ error: 'file_id is required' });
+router.get('/backup-drive-list',
+  adminOnly,
+  async (req, res) => {
+    try {
+      const list = await downloadBackupFromDrive();
+      res.json(list);
+    } catch (err) {
+      console.error('List backup files error:', err.message);
+      res.status(500).json({ error: 'Failed to retrieve backup list from Google Drive.' });
     }
-
-    // 1. Download backup JSON payload from Google Drive
-    const payload = await restoreBackupFromDrive(file_id);
-
-    // 2. Execute DB restore
-    await restoreDatabasePayload(payload);
-
-    res.json({ message: 'Database restored successfully from Google Drive backup.' });
-  } catch (err) {
-    console.error('GDrive restore error:', err.message);
-    res.status(500).json({ error: 'Failed to restore database from Google Drive: ' + err.message });
   }
-});
+);
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-//  GET /api/reports/backup-export — export DB JSON
+//  POST /api/reports/backup-drive-restore — restore DB from GDrive (ADMIN ONLY)
+//  Requires: { file_id: string, confirm: true }
+//  Automatically creates a safety backup before restoring.
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-router.get('/backup-export', async (req, res) => {
-  try {
-    const bills = await pool.query('SELECT * FROM bills ORDER BY created_at ASC');
-    const billItems = await pool.query('SELECT * FROM bill_items');
-    const customers = await pool.query('SELECT * FROM customers ORDER BY created_at ASC');
-    const products = await pool.query('SELECT * FROM products ORDER BY created_at ASC');
-    const balanceHistory = await pool.query('SELECT * FROM balance_history ORDER BY changed_at ASC');
-    
-    res.json({
-      bills: bills.rows,
-      bill_items: billItems.rows,
-      customers: customers.rows,
-      products: products.rows,
-      balance_history: balanceHistory.rows
-    });
-  } catch (err) {
-    console.error('Backup export error:', err.message);
-    res.status(500).json({ error: 'Failed to export database backup.' });
+router.post('/backup-drive-restore',
+  adminOnly,
+  auditLog('DB_RESTORE_FROM_DRIVE', 'backup', (req) => req.body?.file_id),
+  async (req, res) => {
+    try {
+      const { file_id, confirm } = req.body;
+
+      if (!file_id) {
+        return res.status(400).json({ error: 'file_id is required.' });
+      }
+      if (confirm !== true) {
+        return res.status(400).json({ error: 'You must pass confirm: true to confirm the restore. This operation will overwrite all current data.' });
+      }
+
+      // 1. Safety backup of current data before overwriting
+      try {
+        const drive = getDriveClient();
+        if (drive) {
+          console.log('🔒 Creating safety backup before restore...');
+          await uploadFullBackupToDrive();
+          console.log('✅ Safety backup created.');
+        }
+      } catch (safetyErr) {
+        console.error('⚠️ Safety backup before restore failed:', safetyErr.message);
+        // Proceed anyway — do not block the restore for a backup failure
+      }
+
+      // 2. Download backup JSON payload from Google Drive
+      const payload = await restoreBackupFromDrive(file_id);
+
+      // 3. Validate backup schema
+      const validationError = validateBackupPayload(payload);
+      if (validationError) {
+        return res.status(400).json({ error: `Invalid backup file: ${validationError}` });
+      }
+
+      // 4. Execute DB restore
+      await restoreDatabasePayload(payload);
+
+      res.json({ message: 'Database restored successfully from Google Drive backup.' });
+    } catch (err) {
+      console.error('GDrive restore error:', err.message);
+      res.status(500).json({ error: 'Failed to restore database from Google Drive.' });
+    }
   }
-});
+);
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-//  POST /api/reports/backup-import — restore DB JSON
+//  GET /api/reports/backup-export — export DB JSON (ADMIN ONLY)
+//  NOTE: Does NOT export users table (passwords/tokens must never be exported).
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-router.post('/backup-import', async (req, res) => {
-  try {
-    await restoreDatabasePayload(req.body);
-    res.json({ message: 'Database restored successfully.' });
-  } catch (err) {
-    console.error('Backup import error:', err.message);
-    res.status(500).json({ error: 'Failed to restore database: ' + err.message });
+router.get('/backup-export',
+  adminOnly,
+  auditLog('BACKUP_EXPORTED', 'backup'),
+  async (req, res) => {
+    try {
+      const bills = await pool.query('SELECT * FROM bills ORDER BY created_at ASC');
+      const billItems = await pool.query('SELECT * FROM bill_items');
+      const customers = await pool.query('SELECT * FROM customers ORDER BY created_at ASC');
+      const products = await pool.query('SELECT * FROM products ORDER BY created_at ASC');
+      const balanceHistory = await pool.query('SELECT * FROM balance_history ORDER BY changed_at ASC');
+      
+      // SECURITY: Never export users table (contains hashed PINs and tokens)
+      res.json({
+        bills: bills.rows,
+        bill_items: billItems.rows,
+        customers: customers.rows,
+        products: products.rows,
+        balance_history: balanceHistory.rows,
+        exported_at: new Date().toISOString()
+      });
+    } catch (err) {
+      console.error('Backup export error:', err.message);
+      res.status(500).json({ error: 'Failed to export database backup.' });
+    }
   }
-});
+);
 
-/**
- * Reusable helper to restore database from backup payload
- */
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  POST /api/reports/backup-import — restore DB JSON (ADMIN ONLY)
+//  Requires: { ...payload, confirm: true }
+//  Automatically creates a safety backup before restoring.
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+router.post('/backup-import',
+  adminOnly,
+  auditLog('DB_RESTORE_FROM_IMPORT', 'backup'),
+  async (req, res) => {
+    try {
+      const { confirm, ...payload } = req.body;
+
+      if (confirm !== true) {
+        return res.status(400).json({ error: 'You must pass confirm: true to confirm the restore. This operation will overwrite all current data.' });
+      }
+
+      // Validate the payload before doing anything destructive
+      const validationError = validateBackupPayload(payload);
+      if (validationError) {
+        return res.status(400).json({ error: `Invalid backup data: ${validationError}` });
+      }
+
+      // Safety backup before overwriting
+      try {
+        const drive = getDriveClient();
+        if (drive) {
+          console.log('🔒 Creating safety backup before restore...');
+          await uploadFullBackupToDrive();
+          console.log('✅ Safety backup created.');
+        }
+      } catch (safetyErr) {
+        console.error('⚠️ Safety backup before restore failed:', safetyErr.message);
+      }
+
+      await restoreDatabasePayload(payload);
+      res.json({ message: 'Database restored successfully.' });
+    } catch (err) {
+      console.error('Backup import error:', err.message);
+      res.status(500).json({ error: 'Failed to restore database.' });
+    }
+  }
+);
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  GET /api/reports/audit-logs — view audit log (ADMIN ONLY)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+router.get('/audit-logs',
+  adminOnly,
+  async (req, res) => {
+    try {
+      const limit = Math.min(parseInt(req.query.limit, 10) || 100, 500);
+      const result = await pool.query(
+        'SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT $1',
+        [limit]
+      );
+      res.json(result.rows);
+    } catch (err) {
+      console.error('Audit log fetch error:', err.message);
+      res.status(500).json({ error: 'Failed to fetch audit logs.' });
+    }
+  }
+);
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  Internal: Validate backup payload schema
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function validateBackupPayload(payload) {
+  if (!payload || typeof payload !== 'object') {
+    return 'Payload must be a JSON object.';
+  }
+  // Must have at least the core tables
+  const required = ['bills', 'bill_items', 'customers', 'products'];
+  for (const key of required) {
+    if (!(key in payload)) return `Missing required key: "${key}"`;
+    if (!Array.isArray(payload[key])) return `"${key}" must be an array.`;
+  }
+  // Validate a sample bill record has expected fields
+  if (payload.bills.length > 0) {
+    const b = payload.bills[0];
+    const requiredBillFields = ['id', 'customer_name', 'subtotal', 'total'];
+    for (const f of requiredBillFields) {
+      if (!(f in b)) return `Bill record is missing required field: "${f}"`;
+    }
+  }
+  // Reject if users table is present (it should never be in an export)
+  if ('users' in payload) {
+    return 'Backup payload must not contain a "users" table.';
+  }
+  return null; // valid
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  Internal: Restore database from backup payload
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 async function restoreDatabasePayload(payload) {
   const client = await pool.connect();
   try {
@@ -400,7 +528,7 @@ async function restoreDatabasePayload(payload) {
     
     await client.query('BEGIN');
     
-    // Delete all existing data
+    // Delete all existing data (users are NOT touched — they are not part of backup/restore)
     await client.query('DELETE FROM balance_history');
     await client.query('DELETE FROM bill_items');
     await client.query('DELETE FROM bills');

@@ -675,22 +675,38 @@ test.describe('GRB Billing — Comprehensive Test Suite', () => {
       .set('Authorization', `Bearer ${token}`).expect(404);
   });
 
-  test('DELETE /api/bills/:id — should 404 for nonexistent bill', async () => {
-    await request(app).delete('/api/bills/99999')
-      .set('Authorization', `Bearer ${token}`).expect(404);
+  test('DELETE /api/bills/:id — non-admin should get 403 Forbidden', async () => {
+    await request(app).delete(`/api/bills/${testBillId2}`)
+      .set('Authorization', `Bearer ${token}`).expect(403);
   });
 
-  test('DELETE /api/bills/:id — should delete bill and cascade to items', async () => {
-    // Delete bill 2
+  test('DELETE /api/bills/:id — admin should soft-cancel bill and preserve records', async () => {
+    const jwt = require('jsonwebtoken');
+    const adminToken = jwt.sign(
+      { id: testUserId, username: testUsername, role: 'admin' },
+      process.env.JWT_SECRET,
+      { expiresIn: '1h' }
+    );
+
     const res = await request(app).delete(`/api/bills/${testBillId2}`)
-      .set('Authorization', `Bearer ${token}`).expect(200);
-    assert.ok(res.body.message.includes('deleted'));
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ reason: 'Customer cancelled order' })
+      .expect(200);
 
-    // Verify bill items were also deleted (cascade)
+    assert.ok(res.body.message.includes('cancelled'));
+    assert.strictEqual(res.body.bill_id, testBillId2);
+
+    // Verify bill record is preserved in database with cancelled_at timestamp
+    const billCheck = await pool.query('SELECT * FROM bills WHERE id = $1', [testBillId2]);
+    assert.strictEqual(billCheck.rows.length, 1);
+    assert.ok(billCheck.rows[0].cancelled_at !== null);
+    assert.strictEqual(billCheck.rows[0].cancel_reason, 'Customer cancelled order');
+
+    // Verify bill items are preserved (not deleted) for audit
     const items = await pool.query('SELECT * FROM bill_items WHERE bill_id = $1', [testBillId2]);
-    assert.strictEqual(items.rows.length, 0);
+    assert.ok(items.rows.length > 0);
 
-    testBillId2 = ''; // prevent double cleanup
+    testBillId2 = ''; // cleanup handled
   });
 
   test('DELETE /api/products/:id — should delete product', async () => {

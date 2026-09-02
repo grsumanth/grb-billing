@@ -1,7 +1,17 @@
 const jwt = require('jsonwebtoken');
 
-// Failed attempt tracker (in-memory)
+// Failed attempt tracker (in-memory, auto-pruned every 5 minutes)
 const failedAttempts = {};
+
+// ── Prune stale entries to prevent memory leak ──
+setInterval(() => {
+  const now = Date.now();
+  for (const ip in failedAttempts) {
+    if (now - failedAttempts[ip].firstAttempt > 15 * 60 * 1000) {
+      delete failedAttempts[ip];
+    }
+  }
+}, 5 * 60 * 1000);
 
 module.exports = function auth(req, res, next) {
   const header = req.headers['authorization'];

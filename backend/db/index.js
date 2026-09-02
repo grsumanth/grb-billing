@@ -55,7 +55,7 @@ function setupInMemoryDb() {
       bytes[6] = (bytes[6] & 0x0f) | 0x40; // version 4
       bytes[8] = (bytes[8] & 0x3f) | 0x80; // variant 1
       const hex = bytes.toString('hex');
-      return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+      return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
     }
   });
 
@@ -141,6 +141,10 @@ function setupInMemoryDb() {
       backup_date_time TIMESTAMP,
       gd_file_id       TEXT,
       gd_file_link     TEXT,
+      cancelled_at     TIMESTAMP,
+      cancelled_by     UUID,
+      cancel_reason    TEXT,
+      deleted_at       TIMESTAMP,
       created_at       TIMESTAMP DEFAULT NOW()
     );
 
@@ -172,6 +176,18 @@ function setupInMemoryDb() {
       price       NUMERIC(10,2) NOT NULL DEFAULT 0,
       images      JSONB NOT NULL DEFAULT '[]'::jsonb,
       created_at  TIMESTAMP DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS audit_logs (
+      id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id       UUID,
+      username      VARCHAR(100),
+      action        VARCHAR(100) NOT NULL,
+      resource_type VARCHAR(50),
+      resource_id   VARCHAR(100),
+      metadata      JSONB DEFAULT '{}'::jsonb,
+      ip_address    VARCHAR(60),
+      created_at    TIMESTAMP DEFAULT NOW()
     );
   `;
 
@@ -280,10 +296,10 @@ const activePoolProxy = {
   },
   end: (...args) => {
     if (inMemoryPool) {
-      try { inMemoryPool.end(...args); } catch(e){}
+      try { inMemoryPool.end(...args); } catch (e) { }
     }
     if (realPool) {
-      try { return realPool.end(...args); } catch(e){}
+      try { return realPool.end(...args); } catch (e) { }
     }
     return Promise.resolve();
   }
