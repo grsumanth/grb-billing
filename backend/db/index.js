@@ -1,7 +1,14 @@
-const { Pool } = require('pg');
+const { Pool, types } = require('pg');
 const crypto = require('crypto');
 const path = require('path');
 require('dotenv').config();
+
+// Parse PostgreSQL TIMESTAMP WITHOUT TIME ZONE (OID 1114) as UTC so naive UTC
+// timestamps from Supabase never shift by the Node host's local timezone offset.
+types.setTypeParser(1114, (str) => {
+  if (!str) return null;
+  return new Date(str.replace(' ', 'T') + 'Z');
+});
 
 // ── 1. ENVIRONMENT DETERMINATION ──────────────────────────────
 const isProduction  = process.env.NODE_ENV === 'production' || process.env.DATABASE_ENV === 'production';
