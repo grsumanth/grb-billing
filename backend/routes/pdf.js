@@ -1,35 +1,117 @@
 const express = require('express');
-const pool = require('../db');
+const crypto  = require('crypto');
+const pool    = require('../db');
 const { generateBillPDF, generateWhatsAppPDF } = require('../pdfHelper');
-const jwt = require('jsonwebtoken');
+const authMiddleware = require('../middleware/auth');
 
 const router = express.Router();
 
-// ── Auth helper for PDF route ─────────────────────────────────────────────────
-// PDFs are accessed directly in the browser (not via fetch with headers),
-// so we support both Authorization header AND ?token= query param.
-function authPDF(req, res, next) {
-  const header = req.headers['authorization'];
-  const token  = (header && header.split(' ')[1]) || req.query.token;
-
-  if (!token) {
-    return res.status(401).send('<h2>Access denied. Please login to view this bill.</h2>');
-  }
-
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded;
-    next();
-  } catch (err) {
-    if (err.name === 'TokenExpiredError') {
-      return res.status(401).send('<h2>Session expired. Please login again.</h2>');
-    }
-    return res.status(401).send('<h2>Invalid token. Please login again.</h2>');
-  }
+// Helper to parse cookies
+function parseCookie(cookieHeader, name) {
+  if (!cookieHeader) return null;
+  const match = cookieHeader.match(new RegExp('(?:^|;\\s*)' + name + '=([^;]*)'));
+  return match ? decodeURIComponent(match[1]) : null;
 }
 
-// ── GET /api/bills/:id/pdf — authenticated PDF download ──────────────────────
-router.get('/:id/pdf', authPDF, async (req, res) => {
+// ── POST /api/bills/:id/pdf-ticket — Generate single-use 2-minute download ticket ──
+router.post('/:id/pdf-ticket', authMiddleware, async (req, res) => {
+  try {
+    const billId = req.params.id;
+
+    // Verify bill exists
+    const billCheck = await pool.query('SELECT id FROM bills WHERE id = $1', [billId]);
+    if (!billCheck.rows.length) {
+      return res.status(404).json({ error: 'Bill not found.' });
+    }
+
+    // Generate cryptographic single-use ticket valid for 2 minutes
+    const ticket = crypto.randomBytes(32).toString('hex');
+    const expiresAt = new Date(Date.now() + 2 * 60 * 1000); // 2 minutes TTL
+
+    await pool.query(
+      `INSERT INTO download_tickets (ticket, bill_id, user_id, expires_at, used)
+       VALUES ($1, $2, $3, $4, FALSE)`,
+      [ticket, billId, req.user.id, expiresAt.toISOString()]
+    );
+
+    res.json({
+      ticket,
+      billId,
+      expiresAt: expiresAt.toISOString(),
+      expiresInSeconds: 120,
+      url: `/api/bills/${billId}/pdf?ticket=${ticket}`
+    });
+  } catch (err) {
+    console.error('PDF ticket error:', err.message);
+    res.status(500).json({ error: 'Failed to generate PDF download ticket.' });
+  }
+});
+
+// ── PDF Auth verification middleware ──────────────────────────────
+async function verifyPDFAuth(req, res, next) {
+  // Option 1: Scoped single-use download ticket (atomic consume-if-unused)
+  if (req.query.ticket) {
+    try {
+      const ticketValue = String(req.query.ticket);
+      const consumedRes = await pool.query(
+        `UPDATE download_tickets
+         SET used = TRUE, used_at = NOW()
+         WHERE ticket = $1 AND bill_id = $2 AND used = FALSE AND expires_at > NOW()
+         RETURNING user_id`,
+        [ticketValue, req.params.id]
+      );
+
+      if (consumedRes.rows.length) {
+        req.ticketAuth = true;
+        req.user = { id: consumedRes.rows[0].user_id };
+        return next();
+      }
+
+      // Inspect failure reason for accurate user feedback
+      const ticketRes = await pool.query(
+        'SELECT used, expires_at FROM download_tickets WHERE ticket = $1 AND bill_id = $2',
+        [ticketValue, req.params.id]
+      );
+
+      if (!ticketRes.rows.length) {
+        return res.status(401).send('<h2>Invalid download ticket.</h2>');
+      }
+      if (ticketRes.rows[0].used) {
+        return res.status(401).send('<h2>This download ticket has already been used. Please request a new ticket.</h2>');
+      }
+      return res.status(401).send('<h2>Download ticket has expired. Tickets are valid for 2 minutes.</h2>');
+    } catch (err) {
+      console.error('Ticket verification error:', err.message);
+      return res.status(500).send('<h2>Failed to verify download ticket.</h2>');
+    }
+  }
+
+  // Option 2: Authorization Header (Bearer token) or HttpOnly Cookie
+  const authHeader = req.headers['authorization'];
+  const cookieToken = parseCookie(req.headers.cookie, 'grb_session');
+  let token = (authHeader && authHeader.split(' ')[1]) || cookieToken;
+
+  // Option 3: Legacy ?token= fallback (with deprecation warning header)
+  if (!token && req.query.token) {
+    token = req.query.token;
+    res.setHeader('X-Auth-Warning', 'Query parameter tokens are deprecated for security. Use POST /api/bills/:id/pdf-ticket');
+  }
+
+  if (!token) {
+    return res.status(401).send('<h2>Access denied. Please login or provide a valid ticket.</h2>');
+  }
+
+  const { decoded, errorStatus, errorMessage } = await authMiddleware.verifyTokenAndSession(token);
+  if (errorStatus) {
+    return res.status(errorStatus).send(`<h2>${errorMessage}</h2>`);
+  }
+
+  req.user = decoded;
+  next();
+}
+
+// ── GET /api/bills/:id/pdf — Authenticated PDF download ─────────────
+router.get('/:id/pdf', verifyPDFAuth, async (req, res) => {
   try {
     const billResult = await pool.query(`
       SELECT b.*, c.phone AS customer_phone 

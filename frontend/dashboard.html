@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
 <title>GRB Pooja Items — Dashboard</title>
 <meta name="description" content="GRB Pooja Items billing dashboard. Manage invoices, customers, products, gallery and reports for your sacred supplies business."/>
+<link rel="manifest" href="manifest.json"/>
+<meta name="theme-color" content="#780116"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="GRB Billing"/>
+<link rel="apple-touch-icon" href="icons/icon-192.png"/>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png"/>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet"/>
 <style>
 :root{
@@ -19,8 +26,8 @@
   --bot-nav:64px;
 }
 *{box-sizing:border-box;margin:0;padding:0;}
-html{overflow-x:hidden;width:100%;-webkit-text-size-adjust:100%;}
-body{font-family:var(--font-ui);background:var(--bg);color:var(--text);display:block;min-height:100vh;
+html{overflow-x:hidden;width:100%;-webkit-text-size-adjust:100%;box-sizing:border-box;}
+body{font-family:var(--font-ui);background:var(--bg);color:var(--text);display:block;min-height:100dvh;
   overflow-x:hidden;width:100%;max-width:100%;position:relative;}
 
 /* ═══════════════ SIDEBAR (desktop) ═══════════════ */
@@ -57,13 +64,14 @@ body{font-family:var(--font-ui);background:var(--bg);color:var(--text);display:b
 .lbtn:hover{border-color:var(--gold);color:var(--gold2);background:rgba(201,168,76,0.07);}
 
 /* ═══════════════ MAIN ═══════════════ */
-.main{margin-left:var(--sw);flex:1;display:flex;flex-direction:column;min-height:100vh;
+.main{margin-left:var(--sw);flex:1;display:flex;flex-direction:column;min-height:100dvh;
   overflow-x:hidden;max-width:100%;min-width:0;}
 
 /* ═══════════════ TOPBAR ═══════════════ */
 .topbar{
   background:linear-gradient(135deg,var(--burg3),var(--burg));
-  padding:.85rem 1.5rem;display:flex;align-items:center;justify-content:space-between;
+  padding:calc(0.75rem + env(safe-area-inset-top, 0px)) max(1.5rem, env(safe-area-inset-right, 0px)) 0.75rem max(1.5rem, env(safe-area-inset-left, 0px));
+  display:flex;align-items:center;justify-content:space-between;
   position:sticky;top:0;z-index:30;box-shadow:0 2px 20px rgba(120,1,22,0.4);
 }
 .topbar::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;
@@ -71,6 +79,31 @@ body{font-family:var(--font-ui);background:var(--bg);color:var(--text);display:b
 .tb-title{font-family:'Playfair Display',serif;font-size:1.05rem;font-weight:800;color:var(--gold2);letter-spacing:.4px;}
 .ubadge{background:rgba(201,168,76,0.15);color:var(--gold2);padding:.32rem .9rem;
   border-radius:20px;font-size:.8rem;font-weight:700;border:1px solid rgba(201,168,76,0.35);}
+
+/* PWA Network Pill & Install Button */
+.net-pill{
+  display:inline-flex;align-items:center;gap:.4rem;padding:.26rem .65rem;
+  border-radius:20px;font-size:.74rem;font-weight:700;cursor:pointer;
+  user-select:none;transition:all .2s ease;box-shadow:0 1px 4px rgba(0,0,0,0.15);
+}
+.net-dot{width:7.5px;height:7.5px;border-radius:50%;display:inline-block;flex-shrink:0;}
+.net-online{background:rgba(34,197,94,0.18);color:#86efac;border:1px solid rgba(134,239,172,0.45);}
+.net-online .net-dot{background:#22c55e;box-shadow:0 0 6px #22c55e;}
+.net-connecting, .net-syncing{background:rgba(2,132,199,0.22);color:#7dd3fc;border:1px solid rgba(125,211,252,0.45);}
+.net-connecting .net-dot, .net-syncing .net-dot{background:#38bdf8;box-shadow:0 0 6px #38bdf8;animation:pulseDot 1s infinite alternate;}
+.net-offline, .net-server-unavailable{background:rgba(220,38,38,0.25);color:#fca5a5;border:1px solid rgba(248,113,113,0.45);}
+.net-offline .net-dot, .net-server-unavailable .net-dot{background:#ef4444;box-shadow:0 0 6px #ef4444;}
+.net-sync-error{background:rgba(217,119,6,0.25);color:#fde047;border:1px solid rgba(250,204,21,0.45);}
+.net-sync-error .net-dot{background:#facc15;box-shadow:0 0 6px #facc15;}
+@keyframes pulseDot{from{opacity:0.4;transform:scale(0.85);}to{opacity:1;transform:scale(1.15);}}
+
+.btn-install{
+  background:linear-gradient(135deg,rgba(201,168,76,0.25),rgba(240,204,106,0.35));
+  color:var(--gold2);border:1px solid rgba(201,168,76,0.6);padding:.26rem .65rem;
+  border-radius:20px;font-size:.74rem;font-weight:700;cursor:pointer;
+  display:inline-flex;align-items:center;gap:.3rem;transition:all .2s ease;
+}
+.btn-install:active{transform:scale(0.96);}
 
 /* ═══════════════ PAGES ═══════════════ */
 .page{display:none;padding:1.5rem;animation:pgIn .25s ease;overflow-x:hidden;max-width:100%;min-width:0;}
@@ -332,7 +365,27 @@ input[type=number]{font-family:var(--font-num)!important;font-size:16px!importan
 .c-today-paid::after { background: linear-gradient(90deg, #15803d, #22c55e); }
 
 /* Bottom nav (mobile only - hidden on desktop) */
+/* Bottom nav (mobile only - hidden on desktop) */
 .bot-nav{display:none;}
+
+/* Bill Desktop Table / Mobile Cards Dual-Mode */
+.bill-desktop-table{display:block;}
+.bill-mobile-cards{display:none;}
+.tbl-qty-ctrl{display:inline-flex;align-items:center;gap:0.35rem;}
+.tbl-step-btn{width:28px;height:28px;border-radius:6px;border:1px solid var(--cream3);background:var(--cream2);color:var(--burg);font-size:1rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;line-height:1;transition:all .15s;}
+.tbl-step-btn:hover{background:var(--border);}
+.tbl-qty-val{min-width:20px;text-align:center;font-weight:700;font-family:var(--font-num);}
+
+/* Bill View Modal Report Styles */
+.bill-view-modal-box{background:var(--cream);border-radius:20px;width:100%;max-width:680px;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 0 0 1px rgba(201,168,76,0.3),0 30px 80px rgba(0,0,0,0.45);border-top:4px solid var(--burg);overflow:hidden;}
+.bvm-header{background:linear-gradient(135deg,var(--burg3),var(--burg));padding:0.9rem 1.25rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.6rem;flex-shrink:0;}
+.bvm-actions{display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center;}
+.bvm-btn{padding:0.45rem 0.85rem;border-radius:8px;font-family:var(--font-ui);font-size:0.8rem;font-weight:800;cursor:pointer;transition:all .2s;min-height:40px;display:inline-flex;align-items:center;justify-content:center;border:none;touch-action:manipulation;}
+.bvm-wa{background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,0.2);}
+.bvm-dl{background:linear-gradient(135deg,#059669,#10b981);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,0.2);}
+.bvm-pr{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1A0005;box-shadow:0 2px 8px rgba(0,0,0,0.2);}
+.bvm-cl{background:rgba(255,255,255,0.14);color:#fff;border:1px solid rgba(255,255,255,0.3);}
+.bvm-body{flex:1;overflow-y:auto;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:1rem;}
 
 /* ═══════════════ TABLET (≤900px) ═══════════════ */
 @media(max-width:900px){
@@ -351,6 +404,7 @@ input[type=number]{font-family:var(--font-num)!important;font-size:16px!importan
     overflow-x:hidden!important;
     width:100%!important;
     max-width:100%!important;
+    min-height:100dvh;
   }
   body{
     display:block!important;
@@ -358,15 +412,24 @@ input[type=number]{font-family:var(--font-num)!important;font-size:16px!importan
 
   /* Hide sidebar, show bottom nav */
   .sb{display:none;}
-  .main{margin-left:0;padding-bottom:var(--bot-nav);overflow-x:hidden;width:100%;max-width:100%;}
+  .main{
+    margin-left:0;
+    padding-bottom:calc(var(--bot-nav) + env(safe-area-inset-bottom, 0px) + 1.25rem);
+    overflow-x:hidden;
+    width:100%;
+    max-width:100%;
+    min-height:100dvh;
+  }
 
-  /* Topbar smaller */
-  .topbar{padding:.7rem 1rem;}
+  /* Topbar with safe area */
+  .topbar{
+    padding:calc(0.65rem + env(safe-area-inset-top, 0px)) max(0.85rem, env(safe-area-inset-right, 0px)) 0.65rem max(0.85rem, env(safe-area-inset-left, 0px));
+  }
   .tb-title{font-size:.9rem;}
   .ubadge{font-size:.75rem;padding:.28rem .7rem;}
 
   /* Pages — lock to viewport width */
-  .page{padding:1rem;overflow-x:hidden;width:100%;max-width:100%;}
+  .page{padding:0.9rem;overflow-x:hidden;width:100%;max-width:100%;}
   .ph{margin-bottom:1rem;flex-wrap:wrap;}
   .ph h2{font-size:.9rem;}
 
@@ -376,6 +439,129 @@ input[type=number]{font-family:var(--font-num)!important;font-size:16px!importan
   /* 3-col form → 1 col */
   .fr.t3{grid-template-columns:1fr;}
   .fr.t4{grid-template-columns:1fr;}
+
+  /* Bill Items Mobile Card View */
+  .bill-desktop-table{display:none!important;}
+  .bill-mobile-cards{
+    display:flex!important;
+    flex-direction:column;
+    gap:0.75rem;
+    padding:0 0.8rem 0.6rem;
+  }
+  .bill-item-card{
+    background:#ffffff;
+    border:1.5px solid var(--cream3);
+    border-radius:12px;
+    padding:0.85rem;
+    box-shadow:0 2px 8px rgba(120,1,22,0.04);
+    display:flex;
+    flex-direction:column;
+    gap:0.65rem;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .bic-header{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:0.5rem;
+  }
+  .bic-title-wrap{
+    display:flex;
+    flex-direction:column;
+    gap:0.2rem;
+    min-width:0;
+    flex:1;
+  }
+  .bic-name{
+    font-size:0.95rem;
+    font-weight:700;
+    color:var(--text);
+    word-break:break-word;
+    line-height:1.3;
+  }
+  .bic-type{
+    align-self:flex-start;
+    font-size:0.72rem;
+    padding:0.15rem 0.5rem;
+  }
+  .bic-del-btn{
+    min-width:44px;
+    min-height:44px;
+    padding:0.4rem 0.75rem;
+    background:#fff0f0;
+    color:#cc2222;
+    border:1px solid #ffcccc;
+    border-radius:8px;
+    font-size:0.82rem;
+    font-weight:700;
+    cursor:pointer;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    flex-shrink:0;
+    touch-action:manipulation;
+  }
+  .bic-del-btn:active{background:#ffd5d5;}
+  .bic-body{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding-top:0.5rem;
+    border-top:1px dashed var(--cream3);
+    gap:0.75rem;
+  }
+  .bic-stepper{
+    display:flex;
+    align-items:center;
+    gap:0.4rem;
+    background:var(--cream2);
+    border:1.5px solid var(--border);
+    border-radius:10px;
+    padding:0.2rem;
+  }
+  .bic-step-btn{
+    width:44px;
+    height:44px;
+    border-radius:8px;
+    border:none;
+    background:#ffffff;
+    color:var(--burg);
+    font-size:1.25rem;
+    font-weight:800;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    box-shadow:0 1px 3px rgba(0,0,0,0.1);
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .bic-step-btn:active{background:var(--cream3);transform:scale(0.94);}
+  .bic-qty-val{
+    min-width:32px;
+    text-align:center;
+    font-size:1.05rem;
+    font-weight:800;
+    font-family:var(--font-num);
+    color:var(--text);
+  }
+  .bic-math{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-end;
+  }
+  .bic-rate{
+    font-size:0.75rem;
+    color:var(--muted);
+    font-family:var(--font-num);
+  }
+  .bic-subtotal{
+    font-size:1.15rem;
+    font-weight:800;
+    color:var(--burg);
+    font-family:var(--font-num);
+    line-height:1.2;
+  }
 
   /* Reports 2x2 grid */
   .rgrid{grid-template-columns:repeat(2,1fr);gap:.8rem;}
@@ -387,20 +573,29 @@ input[type=number]{font-family:var(--font-num)!important;font-size:16px!importan
   /* Card overflow containment */
   .card{overflow:hidden;max-width:100%;}
 
-  /* Modal full width from bottom */
-  .ov{align-items:flex-end;padding:0;}
-  .mb{border-radius:20px 20px 0 0;max-width:100%;width:100%;max-height:88vh;
-    padding:1.4rem 1.2rem 2rem;overflow-x:hidden;}
+  /* Modal full width from bottom with safe area */
+  .ov{
+    align-items:flex-end;
+    padding:0 max(0px, env(safe-area-inset-right, 0px)) 0 max(0px, env(safe-area-inset-left, 0px));
+  }
+  .mb{
+    border-radius:20px 20px 0 0;
+    max-width:100%!important;
+    width:100%!important;
+    max-height:calc(100dvh - 36px);
+    padding:1.3rem 1.1rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    overflow-x:hidden;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+  }
   .mb.wide, .mb.med{max-width:100%!important;}
 
   /* Modal grid → single column on small phones */
   .mgrid{grid-template-columns:1fr;}
 
-
-
   /* Tables scroll */
   .twrap{padding:0 .6rem;max-width:100%;}
-  .dtbl{font-size:.78rem;table-layout:auto;min-width:780px;}
+  .dtbl{font-size:.78rem;table-layout:auto;min-width:720px;}
   .dtbl th{padding:.5rem .4rem;font-size:.64rem;white-space:nowrap;}
   .dtbl td{padding:.5rem .4rem;word-break:break-word;}
   .dtbl td:nth-child(4),.dtbl td:nth-child(5),.dtbl td:nth-child(6),.nw{white-space:nowrap!important;word-break:keep-all!important;}
@@ -413,34 +608,37 @@ input[type=number]{font-family:var(--font-num)!important;font-size:16px!importan
   .bill-size-row{flex-wrap:wrap!important;gap:.5rem!important;}
   .bill-size-row input[type=number]{width:56px!important;}
 
-  /* Bottom navigation bar */
+  /* Bottom navigation bar with safe areas */
   .bot-nav{
     display:flex;position:fixed;bottom:0;left:0;right:0;z-index:50;
     background:linear-gradient(180deg,var(--sb) 0%,var(--sb2) 100%);
     border-top:2px solid rgba(201,168,76,0.2);
     box-shadow:0 -4px 20px rgba(0,0,0,0.3);
-    height:var(--bot-nav);
+    height:calc(var(--bot-nav) + env(safe-area-inset-bottom, 0px));
+    padding-bottom:env(safe-area-inset-bottom, 0px);
     touch-action:manipulation;
   }
   .bot-nav::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;
     background:linear-gradient(90deg,transparent,var(--gold2),var(--gold),var(--gold2),transparent);}
-  .bnb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    gap:.18rem;border:none;background:transparent;color:rgba(255,255,255,0.45);
-    cursor:pointer;transition:all .2s;padding:.4rem 0;font-family:var(--font-ui);}
-  .bnb .bni{font-size:1.3rem;transition:transform .2s;}
-  .bnb .bnl{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+  .bnb{
+    flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:.15rem;border:none;background:transparent;color:rgba(255,255,255,0.45);
+    cursor:pointer;transition:all .2s;padding:.35rem 0.1rem;font-family:var(--font-ui);
+  }
+  .bnb .bni{font-size:clamp(1.1rem, 3.5vw, 1.3rem);transition:transform .2s;}
+  .bnb .bnl{font-size:clamp(0.58rem, 2vw, 0.65rem);font-weight:700;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .bnb.on{color:var(--gold2);}
   .bnb.on .bni{transform:translateY(-2px);}
 
   /* Bigger touch targets */
-  .badd{padding:.78rem 1.4rem;font-size:1rem;}
+  .badd{padding:.78rem 1.4rem;font-size:1rem;min-height:48px;}
   .bprim{min-height:52px;font-size:1rem;}
   .bred{min-height:52px;}
-  .bdel{min-width:40px;min-height:40px;padding:.4rem .7rem;}
-  .bedit{min-height:38px;padding:.4rem .8rem;}
-  .bdelbill{min-height:38px;}
-  .fg input,.fg select{font-size:1rem;padding:.7rem .9rem;}
-  .sbar input{font-size:1rem;}
+  .bdel{min-width:44px;min-height:44px;padding:.4rem .7rem;}
+  .bedit{min-height:40px;padding:.4rem .8rem;}
+  .bdelbill{min-height:40px;}
+  .fg input,.fg select{font-size:16px!important;padding:.7rem .9rem;}
+  .sbar input{font-size:16px!important;}
 
   /* Totals section */
   .totals{padding:0 .8rem .5rem;}
@@ -460,6 +658,31 @@ input[type=number]{font-family:var(--font-num)!important;font-size:16px!importan
 
   /* All overflow containers */
   [style*="overflow-x:auto"]{-webkit-overflow-scrolling:touch;max-width:100%;}
+}
+
+/* ═══════════════ ULTRA-COMPACT PHONES (≤380px) ═══════════════ */
+@media(max-width:380px){
+  .macts{flex-direction:column;gap:0.5rem;}
+  .arow{flex-direction:column;gap:0.5rem;}
+  .gst-r{padding:0.65rem 0.5rem;}
+  .totals{padding:0 0.5rem 0.5rem;}
+  .badd{margin:0.75rem 0.5rem;width:calc(100% - 1rem);}
+  .bic-body{flex-wrap:wrap;}
+  .ci-row button.bsm{min-width:44px;min-height:44px;}
+  .bill-size-row{gap:0.35rem!important;padding:0 0.6rem 0.8rem!important;}
+}
+
+/* ═══════════════ LANDSCAPE MOBILE (max-height: 520px) ═══════════════ */
+@media (max-height: 520px) and (orientation: landscape) {
+  :root { --bot-nav: 48px; }
+  .topbar { padding: calc(0.35rem + env(safe-area-inset-top, 0px)) max(0.75rem, env(safe-area-inset-right, 0px)) 0.35rem max(0.75rem, env(safe-area-inset-left, 0px)); }
+  .tb-title { font-size: 0.85rem; }
+  .page { padding: 0.6rem 0.8rem; }
+  .bot-nav { height: calc(48px + env(safe-area-inset-bottom, 0px)); }
+  .bnb { padding: 0.2rem 0; gap: 0; }
+  .bnb .bni { font-size: 1rem; }
+  .bnb .bnl { font-size: 0.52rem; }
+  .mb { max-height: calc(100dvh - 16px); padding: 0.9rem 1rem 1.2rem; }
 }
 
 @media print{
@@ -488,6 +711,7 @@ input[type=number]{font-family:var(--font-num)!important;font-size:16px!importan
     <button class="nb" onclick="pg('profile')" id="nb-profile"><span class="ni">⚙️</span> Profile</button>
   </nav>
   <div class="sb-foot">
+    <button id="btnSidebarInstall" class="lbtn" style="display:none;margin-bottom:.45rem;border-color:var(--gold);color:var(--gold2);" onclick="triggerInstallPrompt()">📲 Install App</button>
     <button class="lbtn" id="btn-sidebar-logout" onclick="logout()">⬅ Logout</button>
   </div>
 </aside>
@@ -499,12 +723,23 @@ input[type=number]{font-family:var(--font-num)!important;font-size:16px!importan
       <div class="tb-title" id="ptitle">Billing</div>
       <div id="liveDateTime" style="font-size:.72rem;color:var(--gold2);font-weight:700;margin-top:.15rem;font-family:var(--font-num);">—</div>
     </div>
-    <div class="ubadge" style="display:flex;align-items:center;gap:.5rem;">
-      <div id="topbarPicWrap" style="width:28px;height:28px;border-radius:50%;overflow:hidden;border:1.5px solid rgba(201,168,76,0.5);background:rgba(201,168,76,0.15);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-        <img id="topbarPic" src="" alt="" style="width:100%;height:100%;object-fit:cover;display:none;"/>
-        <span id="topbarInitial" style="font-size:.75rem;font-weight:800;color:var(--gold2);">A</span>
+    <div style="display:flex;align-items:center;gap:.6rem;">
+      <!-- PWA Install Button -->
+      <button id="btnInstallApp" class="btn-install" style="display:none;" onclick="triggerInstallPrompt()">📲 Install</button>
+      
+      <!-- Network Connectivity Pill -->
+      <div id="netPill" class="net-pill net-online" onclick="checkNetworkNow()" title="Click to verify server connectivity">
+        <span class="net-dot"></span>
+        <span id="netText">Online</span>
       </div>
-      <span id="uname">Admin</span>
+
+      <div class="ubadge" style="display:flex;align-items:center;gap:.5rem;">
+        <div id="topbarPicWrap" style="width:28px;height:28px;border-radius:50%;overflow:hidden;border:1.5px solid rgba(201,168,76,0.5);background:rgba(201,168,76,0.15);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <img id="topbarPic" src="" alt="" style="width:100%;height:100%;object-fit:cover;display:none;"/>
+          <span id="topbarInitial" style="font-size:.75rem;font-weight:800;color:var(--gold2);">A</span>
+        </div>
+        <span id="uname">Admin</span>
+      </div>
     </div>
   </div>
 
@@ -537,13 +772,14 @@ input[type=number]{font-family:var(--font-num)!important;font-size:16px!importan
         </div>
         <input type="hidden" id="bType" value=""/>
         <button class="badd" id="btn-add-item" onclick="addItem()">＋ Add Item to Bill</button>
-        <div class="twrap">
+        <div class="twrap bill-desktop-table">
           <table class="btbl">
             <thead><tr><th>#</th><th>Product</th><th>Qty</th><th>Rate</th><th>Total</th><th></th></tr></thead>
             <tbody id="bBody"></tbody>
           </table>
-          <div class="empty" id="bEmpty">No items added yet — select a product above</div>
         </div>
+        <div class="bill-mobile-cards" id="bCards"></div>
+        <div class="empty" id="bEmpty">No items added yet — select a product above</div>
         <!-- GST -->
         <div class="gst-r">
           <div style="display:flex;align-items:center;gap:.8rem;flex-wrap:wrap">
@@ -1081,6 +1317,7 @@ input[type=number]{font-family:var(--font-num)!important;font-size:16px!importan
   </div>
 </div>
 
+<script src="offlineQueue.js"></script>
 <script src="config.js"></script>
 <script>
 const API = API_BASE + '/api';
@@ -1093,20 +1330,32 @@ let galleryAddNewImgs=[];
 let profilePicData='';
 
 // ── AUTH CHECK — redirect to login if no token ──
-const grb_token = localStorage.getItem('grb_token');
+const grb_token = localStorage.getItem('grb_token') || localStorage.getItem('grb_auth_token') || localStorage.getItem('token');
 if(!grb_token){ window.location.replace('index.html'); throw new Error('Not logged in'); }
 
 // Show user name in topbar
-const grb_user = JSON.parse(localStorage.getItem('grb_user')||'{}');
+const grb_user = JSON.parse(localStorage.getItem('grb_user') || localStorage.getItem('grb_auth_user') || '{}');
 document.addEventListener('DOMContentLoaded',()=>{
   if(grb_user.name) document.getElementById('uname').textContent = grb_user.name;
 });
 
 // ── LOGOUT ──
-function logout(){
+async function logout(){
   if(!confirm('Are you sure you want to logout?')) return;
+  try {
+    const token = localStorage.getItem('grb_token') || localStorage.getItem('grb_auth_token') || localStorage.getItem('token');
+    if (token) {
+      await fetch(API + '/auth/logout', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token }
+      }).catch(() => {});
+    }
+  } catch (e) {}
   localStorage.removeItem('grb_token');
   localStorage.removeItem('grb_user');
+  localStorage.removeItem('grb_auth_token');
+  localStorage.removeItem('grb_auth_user');
+  localStorage.removeItem('token');
   localStorage.removeItem('grb_bills');
   localStorage.removeItem('grb_prods');
   localStorage.removeItem('grb_custs');
@@ -1130,88 +1379,400 @@ const style=document.createElement('style');
 style.textContent='@keyframes fadeIn{from{opacity:0;transform:translateX(-50%) translateY(10px);}to{opacity:1;transform:translateX(-50%) translateY(0);}}';
 document.head.appendChild(style);
 
-// ── ONLINE/OFFLINE DETECTION (fix #15 - no internet warning) ──
-let isOnline=navigator.onLine;
-const offlineBanner=document.createElement('div');
-offlineBanner.style.cssText=`display:none;position:fixed;top:0;left:0;right:0;z-index:9998;
-  background:#cc3300;color:#fff;text-align:center;padding:.45rem;
-  font-family:var(--font-ui);font-size:.82rem;font-weight:700;letter-spacing:.3px;`;
-offlineBanner.textContent='⚠ No internet connection — changes will not be saved';
-document.body.appendChild(offlineBanner);
-function updateOnlineStatus(){
-  isOnline=navigator.onLine;
-  offlineBanner.style.display=isOnline?'none':'block';
-  if(!isOnline) toast('No internet connection!','error');
-  else toast('Back online ✓','success');
-}
-window.addEventListener('online',updateOnlineStatus);
-window.addEventListener('offline',updateOnlineStatus);
+// ── PWA MODULE 6 — NETWORK, OFFLINE QUEUE, IDEMPOTENCY, DRAFT PROTECTION ──
 
-// ── OFFLINE QUEUE (fix #15 - queue actions when offline) ──
-let offlineQueue=JSON.parse(localStorage.getItem('grb_offline_queue')||'[]');
-async function flushQueue(){
-  if(!isOnline||!offlineQueue.length) return;
-  const q=[...offlineQueue]; offlineQueue=[];
-  localStorage.setItem('grb_offline_queue',JSON.stringify(offlineQueue));
-  
-  let tempToRealIdMap = {};
-  for(const item of q){
-    // Replace any temporary IDs in the request body
-    if(item.body && item.body.bill_id && tempToRealIdMap[item.body.bill_id]){
-      item.body.bill_id = tempToRealIdMap[item.body.bill_id];
-    }
-    const res = await api(item.method, item.path, item.body);
-    // If it was a bill creation, map the temp ID to the newly returned real ID
-    if(item.path === '/bills' && item.method === 'POST' && res && res.id && item.tempId){
-      tempToRealIdMap[item.tempId] = res.id;
+// IndexedDB offline store (from offlineQueue.js, loaded as script tag)
+let _grbStore = null;
+async function grbStore() {
+  if (!_grbStore) _grbStore = new GrbOfflineStore();
+  await _grbStore.initPromise;
+  return _grbStore;
+}
+
+// ── isOnline derived from NetworkCoordinator state ──
+let isOnline = navigator.onLine;
+let _syncLock = false;
+
+// ── PWA INSTALL PROMPT ──
+let _installPromptEvent = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  _installPromptEvent = e;
+  const btnTop = document.getElementById('btnInstallApp');
+  const btnSide = document.getElementById('btnSidebarInstall');
+  if (btnTop) btnTop.style.display = 'inline-flex';
+  if (btnSide) btnSide.style.display = 'block';
+});
+window.addEventListener('appinstalled', () => {
+  _installPromptEvent = null;
+  const btnTop = document.getElementById('btnInstallApp');
+  const btnSide = document.getElementById('btnSidebarInstall');
+  if (btnTop) btnTop.style.display = 'none';
+  if (btnSide) btnSide.style.display = 'none';
+  toast('GRB Billing installed on your device ✓', 'success');
+});
+
+function triggerInstallPrompt() {
+  if (_installPromptEvent) {
+    _installPromptEvent.prompt();
+    _installPromptEvent.userChoice.then((result) => {
+      if (result.outcome === 'accepted') toast('App installed ✓', 'success');
+      _installPromptEvent = null;
+    });
+  } else {
+    // iOS Safari fallback
+    showIosInstallTip();
+  }
+}
+
+function showIosInstallTip() {
+  const existing = document.getElementById('iosInstallTip');
+  if (existing) { existing.remove(); return; }
+  const tip = document.createElement('div');
+  tip.id = 'iosInstallTip';
+  tip.style.cssText = `position:fixed;bottom:calc(var(--bot-nav,64px) + 16px + env(safe-area-inset-bottom,0px));left:50%;
+    transform:translateX(-50%);z-index:10000;background:#fff;color:#0F172A;padding:1rem 1.2rem;
+    border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,0.22);border:1.5px solid #E2E8F0;
+    font-family:var(--font-ui);font-size:.85rem;max-width:300px;width:calc(100% - 3rem);text-align:center;`;
+  tip.innerHTML = `<div style="font-weight:800;color:#780116;margin-bottom:.4rem">📲 Install GRB Billing</div>
+    <div>Tap <strong>Share</strong> in Safari, then select <strong>"Add to Home Screen"</strong></div>
+    <button onclick="document.getElementById('iosInstallTip').remove()" style="margin-top:.75rem;
+      padding:.45rem 1.1rem;border-radius:8px;border:1.5px solid #E2E8F0;background:#F8FAFC;
+      cursor:pointer;font-size:.82rem;font-weight:700;">Got it</button>`;
+  document.body.appendChild(tip);
+  setTimeout(() => { if (tip.parentNode) tip.remove(); }, 8000);
+}
+
+// ── NETWORK STATUS PILL ──
+function updateNetPill(status) {
+  const pill = document.getElementById('netPill');
+  const text = document.getElementById('netText');
+  if (!pill || !text) return;
+  pill.className = 'net-pill';
+  const MAP = {
+    'ONLINE': ['net-online', '🟢 Online'],
+    'CONNECTING': ['net-connecting', '🟠 Connecting…'],
+    'SERVER_UNAVAILABLE': ['net-server-unavailable', '🔴 Server Offline'],
+    'OFFLINE': ['net-offline', '🔴 Offline'],
+    'SYNCING': ['net-syncing', '🔵 Syncing…'],
+    'SYNC_ERROR': ['net-sync-error', '⚠ Sync Issue']
+  };
+  const [cls, label] = MAP[status] || MAP['ONLINE'];
+  pill.classList.add(cls);
+  text.textContent = label.replace(/^[^ ]+ /, '');
+  pill.setAttribute('aria-label', 'Connection status: ' + label);
+}
+
+// ── NETWORK COORDINATOR ──
+const netCoordinator = new GrbNetworkCoordinator(API_BASE, (newStatus, oldStatus) => {
+  isOnline = (newStatus === 'ONLINE' || newStatus === 'SYNCING');
+  updateNetPill(newStatus);
+  if (newStatus === 'ONLINE' && (oldStatus === 'OFFLINE' || oldStatus === 'SERVER_UNAVAILABLE' || oldStatus === 'CONNECTING')) {
+    toast('Back online ✓', 'success');
+    setTimeout(() => syncOfflineQueue(), 1500);
+  }
+  if (newStatus === 'OFFLINE' || newStatus === 'SERVER_UNAVAILABLE') {
+    if (oldStatus === 'ONLINE') toast('Connection lost — billing will save locally', 'warn');
+  }
+});
+
+function checkNetworkNow() {
+  netCoordinator.checkConnectivity(true);
+}
+
+// ── SYNC ENGINE — Process IndexedDB PENDING operations after connectivity returns ──
+async function syncOfflineQueue() {
+  if (_syncLock) return;
+  const store = await grbStore();
+  const pending = await store.getPendingOperations();
+  if (!pending.length) return;
+
+  _syncLock = true;
+  updateNetPill('SYNCING');
+  netCoordinator._setStatus('SYNCING', true);
+
+  let synced = 0, failed = 0, authFailed = false;
+
+  for (const op of pending) {
+    if (!isOnline || authFailed) break;
+    try {
+      await store.updateOperation(op.operationId, { status: 'SYNCING', lastAttempt: new Date().toISOString() });
+
+      const token = localStorage.getItem('grb_token') || localStorage.getItem('grb_auth_token') || localStorage.getItem('token');
+      if (!token) { authFailed = true; break; }
+
+      const res = await fetch(API + op.path, {
+        method: op.method,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token,
+          'Idempotency-Key': op.idempotencyKey,
+          'X-Client-Operation-Id': op.clientOperationId
+        },
+        body: JSON.stringify(op.payload)
+      });
+
+      if (res.status === 401 || res.status === 403) {
+        // Session expired — pause sync, require re-auth
+        await store.updateOperation(op.operationId, { status: 'PENDING', lastError: 'AUTH_EXPIRED' });
+        authFailed = true;
+        break;
+      }
+
+      if (res.status === 400 || res.status === 422) {
+        // Non-retryable validation failure
+        const errBody = await res.json().catch(() => ({ error: 'Validation failed' }));
+        await store.updateOperation(op.operationId, {
+          status: 'FAILED', lastError: errBody.error || 'Validation failed ('+res.status+')'
+        });
+        failed++;
+        continue;
+      }
+
+      if (res.status === 502 || res.status === 503 || res.status === 504) {
+        // Transient server error — back off, leave pending
+        const retryCount = (op.retryCount || 0) + 1;
+        if (retryCount >= 4) {
+          await store.updateOperation(op.operationId, { status: 'FAILED', retryCount, lastError: 'Server unavailable after '+retryCount+' attempts' });
+          failed++;
+        } else {
+          await store.updateOperation(op.operationId, { status: 'PENDING', retryCount, lastError: 'Server unavailable ('+res.status+'), will retry' });
+        }
+        continue;
+      }
+
+      if (!res.ok) {
+        // Any other non-success — mark failed
+        await store.updateOperation(op.operationId, { status: 'FAILED', lastError: 'HTTP ' + res.status });
+        failed++;
+        continue;
+      }
+
+      // Success: 200 or 201
+      const serverData = await res.json();
+      const serverBillId = serverData.id || serverData.bill_id || null;
+      await store.updateOperation(op.operationId, { status: 'SYNCED', serverBillId });
+
+      // Update local bills array: swap offline TEMP id with server id
+      if (serverBillId && op.payload) {
+        const localIdx = bills.findIndex(b => b.id === (op.payload._offlineId || op.clientOperationId));
+        if (localIdx >= 0) {
+          bills[localIdx].id = serverBillId;
+          bills[localIdx].sync_status = 'SYNCED';
+          bills[localIdx].pdf_url = serverData.pdf_url || bills[localIdx].pdf_url;
+        }
+      }
+      localStorage.setItem('grb_bills', JSON.stringify(bills.slice(0, 150)));
+      synced++;
+
+      // Cleanup synced operation after 60s (keep briefly for auditability)
+      setTimeout(() => store.deleteOperation(op.operationId).catch(() => {}), 60000);
+
+    } catch (netErr) {
+      // Pure network failure during sync attempt
+      const retryCount = (op.retryCount || 0) + 1;
+      if (retryCount >= 4) {
+        await store.updateOperation(op.operationId, { status: 'FAILED', retryCount, lastError: netErr.message });
+        failed++;
+      } else {
+        await store.updateOperation(op.operationId, { status: 'PENDING', retryCount });
+      }
     }
   }
-  await loadFromBackend();
-  toast('Offline changes synced ✓','success');
-}
-window.addEventListener('online',()=>setTimeout(flushQueue,1000));
 
-// ── API HELPER (fix #15 - queue when offline) ──
-async function api(method, path, body=null, tempId=null){
-  if(!isOnline && method!=='GET'){
-    offlineQueue.push({method,path,body,tempId});
-    localStorage.setItem('grb_offline_queue',JSON.stringify(offlineQueue));
-    toast('Saved offline — will sync when online','warn');
-    return null;
+  _syncLock = false;
+
+  const stillPending = await store.countPending();
+  if (authFailed) {
+    updateNetPill('SYNC_ERROR');
+    netCoordinator._setStatus('SERVER_UNAVAILABLE', true);
+    toast('Session expired — please log in again to sync offline bills', 'error');
+    return;
   }
-  try{
-    const token=localStorage.getItem('grb_token');
-    const opts={method,headers:{'Content-Type':'application/json'}};
-    if(token) opts.headers['Authorization']='Bearer '+token;
-    if(body) opts.body=JSON.stringify(body);
-    const res=await fetch(API+path,opts);
-    if(!res.ok){
-      const err=await res.json().catch(()=>({error:'Server error'}));
-      throw new Error(err.error||'API error '+res.status);
+  if (failed > 0 && stillPending === 0) {
+    updateNetPill('SYNC_ERROR');
+    netCoordinator._setStatus('ONLINE', true);
+    toast(synced + ' bill(s) synced. ' + failed + ' operation(s) need attention.', 'warn');
+  } else if (synced > 0 && failed === 0 && stillPending === 0) {
+    updateNetPill('ONLINE');
+    netCoordinator._setStatus('ONLINE', true);
+    toast('All offline bills synced successfully ✓', 'success');
+    if (isOnline) loadFromBackend();
+  } else {
+    updateNetPill('ONLINE');
+    netCoordinator._setStatus('ONLINE', true);
+    if (synced > 0) toast(synced + ' operation(s) synced ✓', 'success');
+  }
+}
+
+// ── API HELPER — idempotency-aware, idempotency passed for bill creates ──
+async function api(method, path, body = null, _legacyTempId = null, extraHeaders = {}) {
+  try {
+    const token = localStorage.getItem('grb_token') || localStorage.getItem('grb_auth_token') || localStorage.getItem('token');
+    const opts = { method, headers: { 'Content-Type': 'application/json', ...extraHeaders } };
+    if (token) opts.headers['Authorization'] = 'Bearer ' + token;
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(API + path, opts);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: 'Server error' }));
+      throw new Error(err.error || 'API error ' + res.status);
     }
     return await res.json();
-  }catch(e){
-    console.warn('API error:',e.message);
-    const isNetworkError = e instanceof TypeError || e.message === 'Failed to fetch' || e.message.includes('network') || e.message.includes('fetch');
-    if(method!=='GET' && isNetworkError){
-      offlineQueue.push({method,path,body,tempId});
-      localStorage.setItem('grb_offline_queue',JSON.stringify(offlineQueue));
-      toast('Network error — saved offline to sync later','warn');
+  } catch (e) {
+    console.warn('API error:', e.message);
+    const isNetErr = e instanceof TypeError || e.message === 'Failed to fetch' || e.message.includes('network');
+    if (method !== 'GET' && isNetErr) {
       isOnline = false;
-      offlineBanner.style.display = 'block';
+      updateNetPill('OFFLINE');
+      netCoordinator._setStatus('OFFLINE', true);
       return null;
     }
-    // Handle session expiration or authorization failure (401)
-    if(e.message.includes('Access denied') || e.message.includes('expired') || e.message.includes('login') || e.message.includes('401')){
-      localStorage.removeItem('grb_token');
-      localStorage.removeItem('grb_user');
+    // Session expiry — clear auth and redirect
+    if (e.message === 'API error 401' || e.message.includes('jwt expired') || e.message.includes('Token expired') || e.message.includes('Invalid token')) {
+      ['grb_token','grb_user','grb_auth_token','grb_auth_user','token'].forEach(k => localStorage.removeItem(k));
       window.location.replace('index.html');
       return null;
     }
-    if(method!=='GET') toast('Error: '+e.message,'error');
+    if (method !== 'GET') toast('Error: ' + e.message, 'error');
     return null;
   }
 }
+
+// ── DRAFT BILL AUTO-SAVE (debounced 400ms) ──
+let _draftSaveTimer = null;
+function autoSaveDraft() {
+  clearTimeout(_draftSaveTimer);
+  _draftSaveTimer = setTimeout(async () => {
+    if (!curBill.length) return;
+    const store = await grbStore();
+    await store.saveDraft({
+      items: [...curBill],
+      customer_name: document.getElementById('bCust')?.value || '',
+      customer_id: document.getElementById('bCust')?.dataset?.custId || null,
+      gst_percent: parseFloat(document.getElementById('gstPct')?.value) || 0,
+      show_balance: document.getElementById('includePrevBalChk')?.checked || false,
+      previous_balance: parseFloat(document.getElementById('prevBalInput')?.value) || 0
+    });
+  }, 400);
+}
+
+// ── DRAFT RECOVERY ON APP STARTUP ──
+async function checkAndOfferDraftRecovery() {
+  const store = await grbStore();
+  const draft = await store.getDraft();
+  if (!draft || !draft.items || !draft.items.length) return;
+
+  const tip = document.createElement('div');
+  tip.id = 'draftRecoverBanner';
+  tip.style.cssText = `position:fixed;bottom:calc(var(--bot-nav,64px) + 16px + env(safe-area-inset-bottom,0px));left:50%;
+    transform:translateX(-50%);z-index:10000;background:#fff;color:#0F172A;padding:1rem 1.4rem;
+    border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,0.22);border:2px solid #C9A84C;
+    font-family:var(--font-ui);font-size:.86rem;max-width:360px;width:calc(100% - 2rem);`;
+  tip.innerHTML = `<div style="font-weight:800;color:#780116;margin-bottom:.45rem;">📋 Unsaved Draft Recovered</div>
+    <div style="margin-bottom:.7rem;color:#475569;">You have an unfinished bill with <strong>${draft.items.length} item(s)</strong>. Restore it?</div>
+    <div style="display:flex;gap:.6rem;">
+      <button onclick="window._restoreDraft()" style="flex:1;padding:.5rem;border-radius:8px;
+        background:linear-gradient(135deg,#780116,#9B0A20);color:#fff;border:none;cursor:pointer;font-weight:700;font-size:.85rem;">
+        ✓ Restore Draft
+      </button>
+      <button onclick="window._discardDraft()" style="padding:.5rem .9rem;border-radius:8px;
+        background:#F8FAFC;border:1.5px solid #E2E8F0;cursor:pointer;font-size:.85rem;font-weight:600;">
+        Discard
+      </button>
+    </div>`;
+  document.body.appendChild(tip);
+}
+
+window._restoreDraft = async function() {
+  const store = await grbStore();
+  const draft = await store.getDraft();
+  if (!draft) return;
+  curBill = [...(draft.items || [])];
+  if (draft.customer_name) document.getElementById('bCust').value = draft.customer_name;
+  if (draft.show_balance) {
+    const chk = document.getElementById('includePrevBalChk');
+    if (chk) chk.checked = true;
+    const inp = document.getElementById('prevBalInput');
+    if (inp) inp.value = draft.previous_balance || 0;
+  }
+  renderBill(); recalc();
+  document.getElementById('draftRecoverBanner')?.remove();
+  toast('Draft restored ✓', 'success');
+};
+
+window._discardDraft = async function() {
+  const store = await grbStore();
+  await store.clearDraft();
+  document.getElementById('draftRecoverBanner')?.remove();
+};
+
+// ── SERVICE WORKER REGISTRATION & UPDATE DETECTION ──
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').then((reg) => {
+    console.log('[SW] Registered, scope:', reg.scope);
+    reg.addEventListener('updatefound', () => {
+      const newWorker = reg.installing;
+      newWorker.addEventListener('statechange', () => {
+        if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+          showSWUpdateBanner(newWorker);
+        }
+      });
+    });
+  }).catch((err) => {
+    console.warn('[SW] Registration failed:', err);
+  });
+}
+
+function showSWUpdateBanner(newWorker) {
+  // Do not disrupt an active bill
+  if (curBill && curBill.length > 0) return;
+  const banner = document.createElement('div');
+  banner.style.cssText = `position:fixed;top:calc(env(safe-area-inset-top,0px) + 4px);left:50%;
+    transform:translateX(-50%);z-index:10001;background:#fff;color:#0F172A;padding:.8rem 1.2rem;
+    border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,0.18);border:1.5px solid #C9A84C;
+    font-family:var(--font-ui);font-size:.83rem;display:flex;align-items:center;gap:.8rem;
+    max-width:360px;width:calc(100% - 2rem);`;
+  banner.innerHTML = `<div style="flex:1;"><strong style="color:#780116;">App Update Available</strong><br>
+    <span style="color:#475569;">A new version of GRB Billing is ready.</span></div>
+    <button onclick="window._applySwUpdate()" style="padding:.45rem .9rem;border-radius:8px;
+      background:linear-gradient(135deg,#780116,#9B0A20);color:#fff;border:none;cursor:pointer;
+      font-size:.82rem;font-weight:700;white-space:nowrap;">Update</button>`;
+  document.body.appendChild(banner);
+
+  window._applySwUpdate = () => {
+    newWorker.postMessage({ type: 'SKIP_WAITING' });
+    navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload());
+    banner.remove();
+  };
+}
+
+// ── PENDING SYNC BADGE HELPER ──
+function getPendingSyncBadge(billId, syncStatus) {
+  if (syncStatus === 'PENDING') {
+    return `<span style="background:#fff7e6;color:#b26a00;border:1.5px solid #ffd591;padding:.15rem .45rem;
+      border-radius:6px;font-size:.67rem;font-weight:700;margin-left:.3rem;" title="Waiting to sync with server">⏳ Pending Sync</span>`;
+  }
+  if (syncStatus === 'FAILED') {
+    return `<span style="background:#ffebe6;color:#cc2222;border:1.5px solid #ffa39e;padding:.15rem .45rem;
+      border-radius:6px;font-size:.67rem;font-weight:700;margin-left:.3rem;" title="Sync failed — tap retry in pending bills">⚠ Sync Failed</span>`;
+  }
+  return '';
+}
+
+// Show count of pending offline ops in topbar
+async function refreshPendingCount() {
+  const store = await grbStore();
+  const count = await store.countPending();
+  const text = document.getElementById('netText');
+  if (!text) return;
+  if (count > 0 && (isOnline)) {
+    const pill = document.getElementById('netPill');
+    if (pill && !pill.classList.contains('net-syncing')) {
+      text.textContent = 'Online (' + count + ' pending)';
+    }
+  }
+}
+
 
 // ── STATE ──
 
@@ -1257,11 +1818,13 @@ async function loadFromBackend(){
     }
     fillDrop();todaySummary();
     if(document.getElementById('page-gallery').classList.contains('on')) renderGallery();
+    // Module 6: Offer draft recovery and check for pending sync ops
+    setTimeout(() => checkAndOfferDraftRecovery().catch(()=>{}), 800);
+    setTimeout(() => refreshPendingCount().catch(()=>{}), 1200);
   }catch(e){
     console.warn('Backend load failed:',e.message);
   }
 }
-
 
 
 
@@ -1306,7 +1869,9 @@ function openProdMod(id=null){
   document.getElementById('prodMod').classList.remove('hide');
   setTimeout(()=>document.getElementById('pNameInput').focus(),300);
 }
+let isSavingProd = false;
 async function saveProd(){
+  if(isSavingProd) return;
   const productName=document.getElementById('pNameInput').value.trim();
   const productType=document.getElementById('pTypeSelect').value;
   const price=parseFloat(document.getElementById('pPrice').value);
@@ -1314,27 +1879,31 @@ async function saveProd(){
   if(!['Piece', 'Box', 'Pack'].includes(productType)){toast('Invalid Unit Type.','error');return;}
   const eid=document.getElementById('pEditId').value;
   const btn=document.querySelector('#prodMod .bprim');
-  btn.textContent='Saving...';btn.disabled=true;
-  
-  const payload = { product_name: productName, name: productName, type: productType, price };
-  let result;
-  if(eid) result=await api('PUT','/products/'+eid,payload);
-  else result=await api('POST','/products',payload);
-  btn.textContent='Save Product';btn.disabled=false;
-  if(result||!isOnline){
-    if(!result && !isOnline){
-      if(eid){
-        const idx = prods.findIndex(p => p.id === eid);
-        if(idx !== -1) prods[idx] = { ...prods[idx], product_name: productName, name: productName, type: productType, price };
-      } else {
-        const tempId = 'TEMP-' + Date.now();
-        prods.push({ id: tempId, product_name: productName, name: productName, type: productType, price, created_at: new Date().toISOString() });
+  if(btn){ btn.textContent='Saving...'; btn.disabled=true; }
+  isSavingProd = true;
+  try{
+    const payload = { product_name: productName, name: productName, type: productType, price };
+    let result;
+    if(eid) result=await api('PUT','/products/'+eid,payload);
+    else result=await api('POST','/products',payload);
+    if(result||!isOnline){
+      if(!result && !isOnline){
+        if(eid){
+          const idx = prods.findIndex(p => p.id === eid);
+          if(idx !== -1) prods[idx] = { ...prods[idx], product_name: productName, name: productName, type: productType, price };
+        } else {
+          const tempId = 'TEMP-' + Date.now();
+          prods.push({ id: tempId, product_name: productName, name: productName, type: productType, price, created_at: new Date().toISOString() });
+        }
+        localStorage.setItem('grb_prods', JSON.stringify(prods));
       }
-      localStorage.setItem('grb_prods', JSON.stringify(prods));
+      await loadFromBackend();
+      renderProds();fillDrop();closeMod('prodMod');
+      toast(eid?'Product updated ✓':'Product added ✓');
     }
-    await loadFromBackend();
-    renderProds();fillDrop();closeMod('prodMod');
-    toast(eid?'Product updated ✓':'Product added ✓');
+  }finally{
+    isSavingProd = false;
+    if(btn){ btn.textContent='Save Product'; btn.disabled=false; }
   }
 }
 async function delProd(id){
@@ -1384,7 +1953,9 @@ function openCustMod(id=null){
   document.getElementById('custMod').classList.remove('hide');
   setTimeout(()=>document.getElementById('cName').focus(),300);
 }
+let isSavingCust = false;
 async function saveCust(){
+  if(isSavingCust) return;
   const name=document.getElementById('cName').value.trim();
   const phone=document.getElementById('cPhone').value.trim();
   const address=document.getElementById('cAddr').value.trim();
@@ -1395,25 +1966,30 @@ async function saveCust(){
   const dup=custs.find(c=>c.phone===phone&&c.id!==eid);
   if(dup){toast('A customer with this phone already exists.','error');return;}
   const btn=document.querySelector('#custMod .bprim');
-  btn.textContent='Saving...';btn.disabled=true;
-  let result;
-  if(eid) result=await api('PUT','/customers/'+eid,{name,phone,address,notes});
-  else result=await api('POST','/customers',{name,phone,address,notes});
-  btn.textContent='Save Customer';btn.disabled=false;
-  if(result||!isOnline){
-    if(!result && !isOnline){
-      const payload = { name, phone, address, notes };
-      if(eid){
-        const idx = custs.findIndex(c => c.id === eid);
-        if(idx !== -1) custs[idx] = { ...custs[idx], ...payload };
-      } else {
-        const tempId = 'TEMP-' + Date.now();
-        custs.push({ id: tempId, ...payload, created_at: new Date().toISOString() });
+  if(btn){ btn.textContent='Saving...'; btn.disabled=true; }
+  isSavingCust = true;
+  try{
+    let result;
+    if(eid) result=await api('PUT','/customers/'+eid,{name,phone,address,notes});
+    else result=await api('POST','/customers',{name,phone,address,notes});
+    if(result||!isOnline){
+      if(!result && !isOnline){
+        const payload = { name, phone, address, notes };
+        if(eid){
+          const idx = custs.findIndex(c => c.id === eid);
+          if(idx !== -1) custs[idx] = { ...custs[idx], ...payload };
+        } else {
+          const tempId = 'TEMP-' + Date.now();
+          custs.push({ id: tempId, ...payload, created_at: new Date().toISOString() });
+        }
+        localStorage.setItem('grb_custs', JSON.stringify(custs));
       }
-      localStorage.setItem('grb_custs', JSON.stringify(custs));
+      await loadFromBackend();renderCusts();closeMod('custMod');
+      toast(eid?'Customer updated ✓':'Customer added ✓');
     }
-    await loadFromBackend();renderCusts();closeMod('custMod');
-    toast(eid?'Customer updated ✓':'Customer added ✓');
+  }finally{
+    isSavingCust = false;
+    if(btn){ btn.textContent='Save Customer'; btn.disabled=false; }
   }
 }
 async function delCust(id){
@@ -1493,33 +2069,99 @@ function filterPk(q){
 function pickCust(id){selCust(id);closeMod('pkMod');}
 
 // ── BILLING ──
+let isAddingItem = false;
 function addItem(){
+  if(isAddingItem) return;
+  isAddingItem = true;
+  setTimeout(() => { isAddingItem = false; }, 300);
   const pid=document.getElementById('pSel').value;
   const qty=parseInt(document.getElementById('bQty').value);
   const price=parseFloat(document.getElementById('bPrice').value);
-  if(!pid){alert('Please select a product.');return;}
-  if(!qty||qty<1){alert('Enter a valid quantity.');return;}
-  if(!price||price<=0){alert('Enter a valid price.');return;}
+  if(!pid){toast('Please select a product.','warn');return;}
+  if(!qty||qty<1){toast('Enter a valid quantity.','warn');return;}
+  if(!price||price<=0){toast('Enter a valid price.','warn');return;}
   const prod=prods.find(p=>p.id===pid);
   curBill.push({pid,name:prod.product_name||prod.name,type:prod.type,qty,price,total:price*qty});
   renderBill();recalc();
+  autoSaveDraft();
   document.getElementById('pSel').value='';
   document.getElementById('bQty').value=1;
   document.getElementById('bPrice').value='';
 }
-function rmItem(i){curBill.splice(i,1);renderBill();recalc();}
+
+function incQty(i){
+  if(curBill[i]){
+    curBill[i].qty = (curBill[i].qty || 1) + 1;
+    curBill[i].total = curBill[i].price * curBill[i].qty;
+    renderBill();recalc();autoSaveDraft();
+  }
+}
+
+function decQty(i){
+  if(curBill[i]){
+    if(curBill[i].qty > 1){
+      curBill[i].qty -= 1;
+      curBill[i].total = curBill[i].price * curBill[i].qty;
+      renderBill();recalc();autoSaveDraft();
+    } else {
+      rmItem(i);
+    }
+  }
+}
+
+function rmItem(i){curBill.splice(i,1);renderBill();recalc();autoSaveDraft();}
+
 function renderBill(){
-  const b=document.getElementById('bBody'),e=document.getElementById('bEmpty');
-  b.innerHTML='';
-  if(!curBill.length){e.style.display='';return;}e.style.display='none';
-  curBill.forEach((it,i)=>{b.innerHTML+=`<tr>
-    <td>${i+1}</td>
-    <td><strong>${x(it.name)}</strong><div style="font-size:.72rem;color:var(--muted)">${x(it.type)}</div></td>
-    <td>${it.qty}</td>
-    <td>₹${it.price.toFixed(2)}</td>
-    <td><strong style="color:var(--burg)">₹${it.total.toFixed(2)}</strong></td>
-    <td><button class="bdel" id="btn-remove-bill-item-${i}" onclick="rmItem(${i})">✕</button></td>
-  </tr>`;});
+  const b=document.getElementById('bBody'),cards=document.getElementById('bCards'),e=document.getElementById('bEmpty');
+  if(b) b.innerHTML='';
+  if(cards) cards.innerHTML='';
+  if(!curBill.length){
+    if(e) e.style.display='';
+    return;
+  }
+  if(e) e.style.display='none';
+  curBill.forEach((it,i)=>{
+    if(b){
+      b.innerHTML+=`<tr>
+        <td>${i+1}</td>
+        <td><strong>${x(it.name)}</strong><div style="font-size:.72rem;color:var(--muted)">${x(it.type)}</div></td>
+        <td>
+          <div class="tbl-qty-ctrl">
+            <button type="button" class="tbl-step-btn" onclick="decQty(${i})" title="Decrease quantity">−</button>
+            <span class="tbl-qty-val">${it.qty}</span>
+            <button type="button" class="tbl-step-btn" onclick="incQty(${i})" title="Increase quantity">+</button>
+          </div>
+        </td>
+        <td>₹${it.price.toFixed(2)}</td>
+        <td><strong style="color:var(--burg)">₹${it.total.toFixed(2)}</strong></td>
+        <td><button class="bdel" id="btn-remove-bill-item-${i}" onclick="rmItem(${i})">✕</button></td>
+      </tr>`;
+    }
+    if(cards){
+      cards.innerHTML+=`<div class="bill-item-card">
+        <div class="bic-header">
+          <div class="bic-title-wrap">
+            <div class="bic-name">${x(it.name)}</div>
+            <span class="pill bic-type">${x(it.type)}</span>
+          </div>
+          <button type="button" class="bic-del-btn" id="btn-mobile-rm-item-${i}" onclick="rmItem(${i})" aria-label="Remove ${x(it.name)}">
+            ✕ Remove
+          </button>
+        </div>
+        <div class="bic-body">
+          <div class="bic-stepper">
+            <button type="button" class="bic-step-btn" onclick="decQty(${i})" aria-label="Decrease quantity">−</button>
+            <span class="bic-qty-val">${it.qty}</span>
+            <button type="button" class="bic-step-btn" onclick="incQty(${i})" aria-label="Increase quantity">+</button>
+          </div>
+          <div class="bic-math">
+            <span class="bic-rate">₹${it.price.toFixed(2)} each</span>
+            <span class="bic-subtotal">₹${it.total.toFixed(2)}</span>
+          </div>
+        </div>
+      </div>`;
+    }
+  });
 }
 function toggleGst(){
   const on=document.getElementById('gstChk').checked;
@@ -1610,8 +2252,12 @@ function recalc(){
   }
 }
 
+let isClearingBill = false;
 function clearBill(force = false){
+  if(isClearingBill) return;
   if(!force && curBill.length && !confirm('Clear the current bill?'))return;
+  isClearingBill = true;
+  setTimeout(() => { isClearingBill = false; }, 300);
   curBill=[];
   document.getElementById('bCust').value='';
   document.getElementById('bCust').dataset.cid='';
@@ -1637,71 +2283,129 @@ function formatPhone(phone){
   return phone.replace(/\D/g,'').replace(/^91/,'').replace(/^0/,'').slice(0,10);
 }
 
-
+let isPrintingBill = false;
 async function printBill(){
+  if(isPrintingBill) return;
   const cname=document.getElementById('bCust').value.trim();
-  if(!cname){alert('Please enter a customer name.');return;}
-  if(!curBill.length){alert('Please add at least one item.');return;}
-  const sub=curBill.reduce((s,i)=>s+i.total,0);
-  const gstOn=document.getElementById('gstChk').checked;
-  const gstPct=gstOn?Math.max(0,parseFloat(document.getElementById('gstPct').value)||0):0;
-  const gst=gstOn?sub*(gstPct/100):0;
-  const cid=document.getElementById('bCust').dataset.cid;
-  const cust=custs.find(c=>c.id===cid);
-  const addr=cust?cust.address:'';
-  const now=new Date();
-  const ds=now.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
-  const ts=now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
-  const bW=parseFloat(document.getElementById('billW').value)||14.8;
-  const bH=parseFloat(document.getElementById('billH').value)||21;
+  if(!cname){toast('Please enter a customer name.','warn');return;}
+  if(!curBill.length){toast('Please add at least one item.','warn');return;}
+  const printBtn = document.getElementById('btn-print-bill');
+  if(printBtn){ printBtn.disabled = true; printBtn.textContent = 'Saving...'; }
+  isPrintingBill = true;
+  try{
+    const sub=curBill.reduce((s,i)=>s+i.total,0);
+    const gstOn=document.getElementById('gstChk').checked;
+    const gstPct=gstOn?Math.max(0,parseFloat(document.getElementById('gstPct').value)||0):0;
+    const gst=gstOn?sub*(gstPct/100):0;
+    const cid=document.getElementById('bCust').dataset.cid;
+    const cust=custs.find(c=>c.id===cid);
+    const addr=cust?cust.address:'';
+    const now=new Date();
+    const ds=now.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+    const ts=now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+    const bW=parseFloat(document.getElementById('billW').value)||14.8;
+    const bH=parseFloat(document.getElementById('billH').value)||21;
 
-  // Previous balance field
-  const includeChk = document.getElementById('includePrevBalChk');
-  const isIncluded = includeChk && includeChk.checked;
-  const prevVal = isIncluded ? (parseFloat(document.getElementById('prevBalInput')?.value) || 0) : 0;
-  const showBal = isIncluded;
-  const itemsTotal = sub + gst;
-  const grand = itemsTotal + prevVal;
+    // Previous balance field
+    const includeChk = document.getElementById('includePrevBalChk');
+    const isIncluded = includeChk && includeChk.checked;
+    const prevVal = isIncluded ? (parseFloat(document.getElementById('prevBalInput')?.value) || 0) : 0;
+    const showBal = isIncluded;
+    const itemsTotal = sub + gst;
+    const grand = itemsTotal + prevVal;
 
-  const billPayload={
-    customer_name:cname,customer_id:cid||null,gst_percent:gstPct,
-    amount_paid:0,balance_amount:grand,show_balance:showBal,
-    previous_balance:prevVal,
-    items:curBill.map(it=>({product_id:it.pid||null,product_name:it.name,type:it.type,quantity:it.qty,price:it.price}))
-  };
-  const tempId = 'TEMP-' + Date.now();
-  let saved=await api('POST','/bills',billPayload, tempId);
-  if(!saved){
-    if(isOnline){toast('Failed to save bill. Check connection.','error');return;}
-    // Offline mode
-    saved = { id: tempId, created_at: new Date().toISOString(), pdf_url: null };
+    const billPayload={
+      customer_name:cname,customer_id:cid||null,gst_percent:gstPct,
+      amount_paid:0,balance_amount:grand,show_balance:showBal,
+      previous_balance:prevVal,
+      items:curBill.map(it=>({product_id:it.pid||null,product_name:it.name,type:it.type,quantity:it.qty,price:it.price}))
+    };
+
+    // ── Module 6: Stable client operation ID for idempotent sync ──
+    const clientOpId = grbUUID();
+    const idempotencyKey = 'offline-bill-' + clientOpId;
+    billPayload.idempotency_key = idempotencyKey;
+
+    let saved = null;
+    let isOfflineBill = false;
+
+    if (isOnline) {
+      // Online path: send with Idempotency-Key header for server-side dedup
+      saved = await api('POST', '/bills', billPayload, null, {
+        'Idempotency-Key': idempotencyKey,
+        'X-Client-Operation-Id': clientOpId
+      });
+    }
+
+    if (!saved) {
+      // Offline or network failure path
+      isOfflineBill = true;
+      const offlineDisplayId = 'OFFLINE-' + Date.now().toString().slice(-6);
+      saved = {
+        id: offlineDisplayId,
+        _offlineId: clientOpId,
+        created_at: new Date().toISOString(),
+        pdf_url: null,
+        payment_status: 'pending_sync',
+        sync_status: 'PENDING'
+      };
+
+      // Queue in IndexedDB with stable operationId = clientOpId
+      const store = await grbStore();
+      await store.enqueueOperation({
+        operationId: clientOpId,
+        clientOperationId: clientOpId,
+        idempotencyKey,
+        path: '/bills',
+        method: 'POST',
+        payload: { ...billPayload, _offlineId: clientOpId },
+        type: 'CREATE_BILL'
+      });
+
+      refreshPendingCount();
+    }
+    const bno = saved.id;
+
+    const rows=curBill.map((it,i)=>`<tr>
+      <td style="text-align:center;">${i+1}</td>
+      <td><div style="font-weight:700">${it.name}</div><div style="font-size:8.5px;color:#888">${it.type}</div></td>
+      <td style="text-align:center;">${it.qty}</td>
+      <td style="text-align:right;font-family:var(--font-num);">${it.price.toFixed(2)}</td>
+      <td style="text-align:right;font-weight:700;font-family:var(--font-num);color:#780116;">${it.total.toFixed(2)}</td>
+    </tr>`).join('');
+    openBillPrintWindow(bno,cname,addr,ds,ts,rows,sub,gst,grand,gstOn,gstPct,bW,bH,'INVOICE',showBal,prevVal,0,grand);
+
+    bills.unshift({
+      id:saved.id,date:saved.created_at,customer:cname,
+      items:curBill.length,gst,total:grand,
+      gst_percent:gstPct,subtotal:sub,
+      amount_paid:0,balance_amount:grand,show_balance:showBal,
+      payment_status:saved.payment_status || 'unpaid',
+      sync_status: saved.sync_status || 'SYNCED',
+      _offlineId: saved._offlineId || null,
+      bill_items:curBill.map(it=>({product_name:it.name,type:it.type,quantity:it.qty,price:it.price,total:it.total})),
+      pdf_url:saved.pdf_url,
+      gd_file_id: saved.gd_file_id || '',
+      gd_file_link: saved.gd_file_link || '',
+      backup_status: saved.backup_status || (isOfflineBill ? 'Pending (Offline)' : 'Pending (Waiting for Payment)')
+    });
+    localStorage.setItem('grb_bills',JSON.stringify(bills.slice(0,150)));
+
+    // ── Clear draft after bill is created ──
+    grbStore().then(store => store.clearDraft()).catch(() => {});
+
+    if (isOfflineBill) {
+      toast('Bill saved on this device — will sync when online ⏳', 'warn');
+    } else {
+      toast('Bill ' + saved.id + ' saved ✓');
+    }
+    todaySummary();clearBill(true);
+  }catch(e){
+    toast('Error generating bill: ' + (e.message || e), 'error');
+  }finally{
+    isPrintingBill = false;
+    if(printBtn){ printBtn.disabled = false; printBtn.textContent = '🖨 Print Bill'; }
   }
-  const bno=saved.id;
-
-  const rows=curBill.map((it,i)=>`<tr>
-    <td style="text-align:center;">${i+1}</td>
-    <td><div style="font-weight:700">${it.name}</div><div style="font-size:8.5px;color:#888">${it.type}</div></td>
-    <td style="text-align:center;">${it.qty}</td>
-    <td style="text-align:right;font-family:var(--font-num);">${it.price.toFixed(2)}</td>
-    <td style="text-align:right;font-weight:700;font-family:var(--font-num);color:#780116;">${it.total.toFixed(2)}</td>
-  </tr>`).join('');
-  openBillPrintWindow(bno,cname,addr,ds,ts,rows,sub,gst,grand,gstOn,gstPct,bW,bH,'INVOICE',showBal,prevVal,0,grand);
-
-  bills.unshift({
-    id:saved.id,date:saved.created_at,customer:cname,
-    items:curBill.length,gst,total:grand,
-    gst_percent:gstPct,subtotal:sub,
-    amount_paid:0,balance_amount:grand,show_balance:showBal,
-    payment_status:saved.payment_status || 'unpaid',
-    bill_items:curBill.map(it=>({product_name:it.name,type:it.type,quantity:it.qty,price:it.price,total:it.total})),
-    pdf_url:saved.pdf_url,
-    gd_file_id: saved.gd_file_id || '',
-    gd_file_link: saved.gd_file_link || '',
-    backup_status: saved.backup_status || (saved.payment_status === 'paid' ? 'Pending' : 'Pending (Waiting for Payment)')
-  });
-  localStorage.setItem('grb_bills',JSON.stringify(bills.slice(0,150)));
-  toast('Bill '+saved.id+(saved.id.startsWith('TEMP')?' saved offline ✓':' saved ✓'));
-  todaySummary();clearBill(true);
 }
 
 // ── TODAY SUMMARY ──
@@ -2010,7 +2714,9 @@ function onEditBalPaidChange() {
   document.getElementById('editBalDue').value = newRemaining.toFixed(2);
 }
 
+let isSavingBalance = false;
 async function saveUpdatedBalance() {
+  if(isSavingBalance) return;
   const id = document.getElementById('editBalId').value;
   const enteredReceived = parseFloat(document.getElementById('editBalPaid').value) || 0;
   const cumulativePaid = _prevPaid + enteredReceived;
@@ -2019,34 +2725,35 @@ async function saveUpdatedBalance() {
   const note = document.getElementById('editBalNote').value.trim();
   
   const btn = document.getElementById('btn-save-balance');
-  btn.textContent = 'Saving...';
-  btn.disabled = true;
-  
-  const result = await api('PUT', '/bills/' + id + '/balance', {
-    amount_paid: cumulativePaid,
-    balance_amount: remainingBalance,
-    note: note
-  });
-  
-  btn.textContent = 'Receive Payment';
-  btn.disabled = false;
-  
-  if (result || !isOnline) {
-    if (!result && !isOnline) {
-      const idx = bills.findIndex(x => x.id === id);
-      if (idx !== -1) {
-        bills[idx].amount_paid = cumulativePaid;
-        bills[idx].balance_amount = remainingBalance;
-        bills[idx].payment_status = remainingBalance <= 0 && cumulativePaid > 0 ? 'paid' : (remainingBalance > 0 && cumulativePaid > 0 ? 'partial' : 'unpaid');
-        localStorage.setItem('grb_bills', JSON.stringify(bills.slice(0, 150)));
+  if(btn){ btn.textContent = 'Saving...'; btn.disabled = true; }
+  isSavingBalance = true;
+  try{
+    const result = await api('PUT', '/bills/' + id + '/balance', {
+      amount_paid: cumulativePaid,
+      balance_amount: remainingBalance,
+      note: note
+    });
+    
+    if (result || !isOnline) {
+      if (!result && !isOnline) {
+        const idx = bills.findIndex(x => x.id === id);
+        if (idx !== -1) {
+          bills[idx].amount_paid = cumulativePaid;
+          bills[idx].balance_amount = remainingBalance;
+          bills[idx].payment_status = remainingBalance <= 0 && cumulativePaid > 0 ? 'paid' : (remainingBalance > 0 && cumulativePaid > 0 ? 'partial' : 'unpaid');
+          localStorage.setItem('grb_bills', JSON.stringify(bills.slice(0, 150)));
+        }
+      } else if (result) {
+        await loadFromBackend();
       }
-    } else if (result) {
-      await loadFromBackend();
+      closeMod('balanceEditModal');
+      toast('Payment received successfully ✓');
+      todaySummary();
+      renderReports();
     }
-    closeMod('balanceEditModal');
-    toast('Payment received successfully ✓');
-    todaySummary();
-    renderReports();
+  }finally{
+    isSavingBalance = false;
+    if(btn){ btn.textContent = 'Receive Payment'; btn.disabled = false; }
   }
 }
 
@@ -3641,8 +4348,8 @@ async function changePassword() {
     toast('Both current PIN and new PIN are required.', 'error');
     return;
   }
-  if (!/^\d{4}$|^\d{6}$/.test(newPin)) {
-    toast('New security PIN must be exactly 4 or 6 digits.', 'error');
+  if (!/^\d{4,8}$/.test(newPin)) {
+    toast('New security PIN must be between 4 and 8 digits.', 'error');
     return;
   }
   const btn = document.getElementById('btn-change-password');
@@ -3699,20 +4406,20 @@ async function changePassword() {
 
 <!-- BILL VIEW MODAL -->
 <div class="ov hide" id="billViewModal">
-  <div style="background:var(--cream);border-radius:20px;width:100%;max-width:680px;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 0 0 1px rgba(201,168,76,0.3),0 30px 80px rgba(0,0,0,0.45);border-top:4px solid var(--burg);overflow:hidden;">
-    <div style="background:linear-gradient(135deg,var(--burg3),var(--burg));padding:1rem 1.4rem;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
+  <div class="bill-view-modal-box">
+    <div class="bvm-header">
       <div style="display:flex;align-items:center;gap:.6rem;">
         <div style="width:32px;height:32px;background:rgba(201,168,76,0.2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1rem;">📄</div>
-        <div style="font-family:'Cinzel Decorative',serif;font-size:.88rem;color:var(--gold2);letter-spacing:.3px;">Bill Report</div>
+        <div style="font-family:'Playfair Display',serif;font-size:.92rem;font-weight:800;color:var(--gold2);letter-spacing:.3px;">Bill Report</div>
       </div>
-      <div style="display:flex;gap:.6rem;">
-        <button onclick="shareWhatsAppFromViewModal()" id="btn-whatsapp-view-modal" style="padding:.48rem 1.1rem;background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;border:none;border-radius:9px;font-family:var(--font-ui);font-size:.82rem;font-weight:800;cursor:pointer;transition:all .2s;min-height:38px;box-shadow:0 2px 8px rgba(0,0,0,0.2);">💬 WhatsApp</button>
-        <button onclick="downloadPdfFile()" id="btn-download-pdf-modal" style="padding:.48rem 1.1rem;background:linear-gradient(135deg,#059669,#10b981);color:#fff;border:none;border-radius:9px;font-family:var(--font-ui);font-size:.82rem;font-weight:800;cursor:pointer;transition:all .2s;min-height:38px;box-shadow:0 2px 8px rgba(0,0,0,0.2);">📥 Download PDF</button>
-        <button onclick="printFromViewModal()" id="btn-print-view-modal" style="padding:.48rem 1.1rem;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1A0005;border:none;border-radius:9px;font-family:var(--font-ui);font-size:.82rem;font-weight:800;cursor:pointer;transition:all .2s;min-height:38px;box-shadow:0 2px 8px rgba(0,0,0,0.2);">🖨 Print / PDF</button>
-        <button onclick="closeMod('billViewModal')" id="btn-close-view-modal" style="padding:.48rem 1rem;background:rgba(255,255,255,0.12);color:#fff;border:1px solid rgba(255,255,255,0.25);border-radius:9px;font-family:var(--font-ui);font-size:.82rem;font-weight:700;cursor:pointer;transition:all .2s;min-height:38px;">✕ Close</button>
+      <div class="bvm-actions">
+        <button onclick="shareWhatsAppFromViewModal()" id="btn-whatsapp-view-modal" class="bvm-btn bvm-wa">💬 WhatsApp</button>
+        <button onclick="downloadPdfFile()" id="btn-download-pdf-modal" class="bvm-btn bvm-dl">📥 Download PDF</button>
+        <button onclick="printFromViewModal()" id="btn-print-view-modal" class="bvm-btn bvm-pr">🖨 Print / PDF</button>
+        <button onclick="closeMod('billViewModal')" id="btn-close-view-modal" class="bvm-btn bvm-cl">✕ Close</button>
       </div>
     </div>
-    <div id="billViewBody" style="flex:1;overflow-y:auto;padding:1.4rem;"></div>
+    <div id="billViewBody" class="bvm-body"></div>
   </div>
 </div>
 

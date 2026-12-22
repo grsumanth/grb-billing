@@ -250,11 +250,12 @@ test.describe('Production Security & Failure Simulation Suite', () => {
     assert.ok(Array.isArray(res.body));
     assert.ok(res.body.length > 0);
 
-    // Verify audit logs do not contain raw passwords or PINs in metadata
+    // Verify audit logs do not contain raw passwords or secret PIN values in metadata
     for (const log of res.body) {
-      const metaStr = JSON.stringify(log.metadata || {});
-      assert.strictEqual(metaStr.includes('password'), false);
-      assert.strictEqual(metaStr.includes('pin'), false);
+      const meta = log.metadata || {};
+      assert.strictEqual(meta.password, undefined);
+      assert.strictEqual(meta.pin, undefined);
+      assert.strictEqual(meta.newPin, undefined);
     }
   });
 

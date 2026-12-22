@@ -2,6 +2,7 @@ const express = require('express');
 const pool    = require('../db');
 const adminOnly = require('../middleware/adminOnly');
 const { auditLog } = require('../middleware/auditLog');
+const { isValidUUID } = require('../helpers/validationHelper');
 const { 
   uploadFullBackupToDrive, 
   downloadBackupFromDrive, 
@@ -51,6 +52,246 @@ router.get('/summary', async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch summary.' });
+  }
+});
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  GET /api/reports/dashboard-kpis — Date-filtered KPIs with Period Comparison
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+router.get('/dashboard-kpis', async (req, res) => {
+  try {
+    const { range, start_date, end_date } = req.query;
+    const now = new Date();
+    
+    let curStart = new Date();
+    let curEnd = new Date();
+    let prevStart = new Date();
+    let prevEnd = new Date();
+
+    if (range === 'yesterday') {
+      curStart.setDate(now.getDate() - 1);
+      curStart.setHours(0, 0, 0, 0);
+      curEnd.setDate(now.getDate() - 1);
+      curEnd.setHours(23, 59, 59, 999);
+
+      prevStart.setDate(now.getDate() - 2);
+      prevStart.setHours(0, 0, 0, 0);
+      prevEnd.setDate(now.getDate() - 2);
+      prevEnd.setHours(23, 59, 59, 999);
+    } else if (range === '7d' || range === 'week') {
+      curStart.setDate(now.getDate() - 6);
+      curStart.setHours(0, 0, 0, 0);
+      curEnd.setHours(23, 59, 59, 999);
+
+      prevStart.setDate(now.getDate() - 13);
+      prevStart.setHours(0, 0, 0, 0);
+      prevEnd.setDate(now.getDate() - 7);
+      prevEnd.setHours(23, 59, 59, 999);
+    } else if (range === '30d' || range === 'month') {
+      curStart.setDate(now.getDate() - 29);
+      curStart.setHours(0, 0, 0, 0);
+      curEnd.setHours(23, 59, 59, 999);
+
+      prevStart.setDate(now.getDate() - 59);
+      prevStart.setHours(0, 0, 0, 0);
+      prevEnd.setDate(now.getDate() - 30);
+      prevEnd.setHours(23, 59, 59, 999);
+    } else if (range === 'this_month') {
+      curStart = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
+      curEnd.setHours(23, 59, 59, 999);
+
+      prevStart = new Date(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0);
+      prevEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
+    } else if (range === 'last_month') {
+      curStart = new Date(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0);
+      curEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
+
+      prevStart = new Date(now.getFullYear(), now.getMonth() - 2, 1, 0, 0, 0);
+      prevEnd = new Date(now.getFullYear(), now.getMonth() - 1, 0, 23, 59, 59, 999);
+    } else if (range === 'custom' && start_date && end_date) {
+      if (isNaN(Date.parse(String(start_date))) || isNaN(Date.parse(String(end_date)))) {
+        return res.status(400).json({ error: 'Invalid start_date or end_date format.' });
+      }
+      curStart = new Date(start_date);
+      curStart.setHours(0, 0, 0, 0);
+      curEnd = new Date(end_date);
+      curEnd.setHours(23, 59, 59, 999);
+
+      const diffMs = curEnd.getTime() - curStart.getTime();
+      prevEnd = new Date(curStart.getTime() - 1);
+      prevStart = new Date(prevEnd.getTime() - diffMs);
+    } else {
+      // Default: Today
+      curStart.setHours(0, 0, 0, 0);
+      curEnd.setHours(23, 59, 59, 999);
+
+      prevStart.setDate(now.getDate() - 1);
+      prevStart.setHours(0, 0, 0, 0);
+      prevEnd.setDate(now.getDate() - 1);
+      prevEnd.setHours(23, 59, 59, 999);
+    }
+
+    const curStats = await pool.query(`
+      SELECT
+        COUNT(*)                    AS bill_count,
+        COALESCE(SUM(total),0)      AS total_sales,
+        COALESCE(SUM(gst_amount),0) AS gst_collected,
+        COALESCE(SUM(amount_paid),0) AS amount_paid,
+        COALESCE(SUM(balance_amount),0) AS outstanding
+      FROM bills
+      WHERE created_at BETWEEN $1 AND $2
+        AND cancelled_at IS NULL AND deleted_at IS NULL
+    `, [curStart.toISOString(), curEnd.toISOString()]);
+
+    const prevStats = await pool.query(`
+      SELECT
+        COUNT(*)                    AS bill_count,
+        COALESCE(SUM(total),0)      AS total_sales,
+        COALESCE(SUM(gst_amount),0) AS gst_collected,
+        COALESCE(SUM(amount_paid),0) AS amount_paid,
+        COALESCE(SUM(balance_amount),0) AS outstanding
+      FROM bills
+      WHERE created_at BETWEEN $1 AND $2
+        AND cancelled_at IS NULL AND deleted_at IS NULL
+    `, [prevStart.toISOString(), prevEnd.toISOString()]);
+
+    // Global overall outstanding and totals
+    const overallDebt = await pool.query(`
+      SELECT 
+        COALESCE(SUM(balance_amount),0) AS total_debt,
+        COUNT(DISTINCT customer_name) AS customers_with_debt
+      FROM bills
+      WHERE balance_amount > 0 AND cancelled_at IS NULL AND deleted_at IS NULL
+    `);
+
+    const custStats = await pool.query(`
+      SELECT 
+        COUNT(*) AS total_customers,
+        COUNT(CASE WHEN created_at BETWEEN $1 AND $2 THEN 1 END) AS new_in_period
+      FROM customers
+    `, [curStart.toISOString(), curEnd.toISOString()]);
+
+    const prodCount = await pool.query('SELECT COUNT(*) AS total_products FROM products');
+
+    const cur = curStats.rows[0];
+    const prev = prevStats.rows[0];
+
+    const calcPct = (curr, previous) => {
+      const c = parseFloat(curr) || 0;
+      const p = parseFloat(previous) || 0;
+      if (p === 0) return c > 0 ? 100 : 0;
+      return Math.round(((c - p) / p) * 100 * 10) / 10;
+    };
+
+    res.json({
+      period: {
+        start: curStart.toISOString(),
+        end: curEnd.toISOString(),
+        range: range || 'today'
+      },
+      current: {
+        total_sales: parseFloat(cur.total_sales) || 0,
+        bill_count: parseInt(cur.bill_count) || 0,
+        gst_collected: parseFloat(cur.gst_collected) || 0,
+        amount_paid: parseFloat(cur.amount_paid) || 0,
+        outstanding: parseFloat(cur.outstanding) || 0
+      },
+      previous: {
+        total_sales: parseFloat(prev.total_sales) || 0,
+        bill_count: parseInt(prev.bill_count) || 0,
+        gst_collected: parseFloat(prev.gst_collected) || 0,
+        amount_paid: parseFloat(prev.amount_paid) || 0,
+        outstanding: parseFloat(prev.outstanding) || 0
+      },
+      changes: {
+        sales_pct: calcPct(cur.total_sales, prev.total_sales),
+        bills_pct: calcPct(cur.bill_count, prev.bill_count),
+        gst_pct: calcPct(cur.gst_collected, prev.gst_collected),
+        paid_pct: calcPct(cur.amount_paid, prev.amount_paid),
+        outstanding_pct: calcPct(cur.outstanding, prev.outstanding)
+      },
+      overall: {
+        total_outstanding_debt: parseFloat(overallDebt.rows[0].total_debt) || 0,
+        customers_with_debt: parseInt(overallDebt.rows[0].customers_with_debt) || 0,
+        total_customers: parseInt(custStats.rows[0].total_customers) || 0,
+        new_customers_in_period: parseInt(custStats.rows[0].new_in_period) || 0,
+        total_products: parseInt(prodCount.rows[0].total_products) || 0
+      }
+    });
+  } catch (err) {
+    console.error('Dashboard KPIs error:', err.message);
+    res.status(500).json({ error: 'Failed to fetch dashboard KPIs.' });
+  }
+});
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  GET /api/reports/customer-analytics — Aggregated Customer Analytics
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+router.get('/customer-analytics', async (req, res) => {
+  try {
+    const { search, sort, limit = 50, offset = 0 } = req.query;
+
+    let query = `
+      SELECT 
+        c.id AS customer_id,
+        c.name AS customer_name,
+        c.phone,
+        c.email,
+        c.created_at AS registered_at,
+        COALESCE(SUM(b.total), 0) AS total_purchases,
+        COALESCE(SUM(b.amount_paid), 0) AS total_paid,
+        COALESCE(SUM(b.balance_amount), 0) AS total_outstanding,
+        COUNT(b.id) AS bill_count,
+        MAX(b.created_at) AS last_purchase_date
+      FROM customers c
+      LEFT JOIN bills b ON (b.customer_id = c.id OR b.customer_name ILIKE c.name) 
+        AND b.cancelled_at IS NULL AND b.deleted_at IS NULL
+    `;
+
+    const params = [];
+    if (search) {
+      params.push(`%${search.trim()}%`);
+      query += ` WHERE c.name ILIKE $${params.length} OR c.phone ILIKE $${params.length}`;
+    }
+
+    query += ` GROUP BY c.id, c.name, c.phone, c.email, c.created_at`;
+
+    if (sort === 'outstanding_desc') {
+      query += ` ORDER BY total_outstanding DESC, total_purchases DESC`;
+    } else if (sort === 'purchases_desc') {
+      query += ` ORDER BY total_purchases DESC`;
+    } else if (sort === 'name_asc') {
+      query += ` ORDER BY c.name ASC`;
+    } else {
+      query += ` ORDER BY last_purchase_date DESC NULLS LAST, total_purchases DESC`;
+    }
+
+    params.push(Math.min(parseInt(limit, 10) || 50, 200));
+    query += ` LIMIT $${params.length}`;
+
+    params.push(parseInt(offset, 10) || 0);
+    query += ` OFFSET $${params.length}`;
+
+    const result = await pool.query(query, params);
+    
+    // Format numeric fields
+    const formatted = result.rows.map(row => ({
+      customer_id: row.customer_id,
+      customer_name: row.customer_name,
+      phone: row.phone,
+      email: row.email,
+      registered_at: row.registered_at,
+      total_purchases: parseFloat(row.total_purchases) || 0,
+      total_paid: parseFloat(row.total_paid) || 0,
+      total_outstanding: parseFloat(row.total_outstanding) || 0,
+      bill_count: parseInt(row.bill_count) || 0,
+      last_purchase_date: row.last_purchase_date
+    }));
+
+    res.json(formatted);
+  } catch (err) {
+    console.error('Customer analytics error:', err.message);
+    res.status(500).json({ error: 'Failed to fetch customer analytics.' });
   }
 });
 
@@ -183,6 +424,9 @@ router.get('/recent-bills', async (req, res) => {
 router.get('/customer-history/:id', async (req, res) => {
   try {
     const custId = req.params.id;
+    if (!isValidUUID(custId)) {
+      return res.status(400).json({ error: 'Invalid customer ID format. Must be a valid UUID.', code: 'INVALID_ID' });
+    }
     const custRes = await pool.query('SELECT * FROM customers WHERE id = $1', [custId]);
     if (!custRes.rows.length) return res.status(404).json({ error: 'Customer not found.' });
     const customer = custRes.rows[0];
@@ -237,7 +481,10 @@ router.get('/product-analytics', async (req, res) => {
     } else if (range === 'month') {
       dateCondition += " AND b.created_at >= DATE_TRUNC('month', NOW())";
     } else if (range === 'custom' && start_date && end_date) {
-      params.push(start_date, end_date);
+      if (isNaN(Date.parse(String(start_date))) || isNaN(Date.parse(String(end_date)))) {
+        return res.status(400).json({ error: 'Invalid start_date or end_date format.' });
+      }
+      params.push(String(start_date).trim(), String(end_date).trim());
       dateCondition += ` AND b.created_at BETWEEN $1::timestamp AND $2::timestamp + interval '1 day'`;
     }
 
@@ -477,11 +724,54 @@ router.get('/audit-logs',
   adminOnly,
   async (req, res) => {
     try {
-      const limit = Math.min(parseInt(req.query.limit, 10) || 100, 500);
-      const result = await pool.query(
-        'SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT $1',
-        [limit]
-      );
+      const { action, user, resource_type, start_date, end_date } = req.query;
+      const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 100);
+      const safeOffset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
+
+      let query = 'SELECT * FROM audit_logs';
+      let conditions = [];
+      let params = [];
+
+      if (action) {
+        params.push(action);
+        conditions.push(`action = $${params.length}`);
+      }
+      if (user) {
+        params.push(`%${user}%`);
+        conditions.push(`username ILIKE $${params.length}`);
+      }
+      if (resource_type) {
+        params.push(resource_type);
+        conditions.push(`resource_type = $${params.length}`);
+      }
+      if (start_date) {
+        if (isNaN(Date.parse(String(start_date)))) {
+          return res.status(400).json({ error: 'Invalid start_date format.' });
+        }
+        params.push(String(start_date).trim());
+        conditions.push(`created_at >= $${params.length}`);
+      }
+      if (end_date) {
+        if (isNaN(Date.parse(String(end_date)))) {
+          return res.status(400).json({ error: 'Invalid end_date format.' });
+        }
+        params.push(String(end_date).trim());
+        conditions.push(`created_at <= $${params.length}`);
+      }
+
+      if (conditions.length > 0) {
+        query += ' WHERE ' + conditions.join(' AND ');
+      }
+
+      query += ' ORDER BY created_at DESC';
+
+      params.push(limit);
+      query += ` LIMIT $${params.length}`;
+
+      params.push(safeOffset);
+      query += ` OFFSET $${params.length}`;
+
+      const result = await pool.query(query, params);
       res.json(result.rows);
     } catch (err) {
       console.error('Audit log fetch error:', err.message);

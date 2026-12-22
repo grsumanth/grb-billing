@@ -47,9 +47,6 @@ test.describe('GRB Billing API Integration Tests', () => {
       console.log('✅ Cleanup complete.');
     } catch (err) {
       console.error('❌ Error during test cleanup:', err.message);
-    } finally {
-      // End pg connection pool so node process exits cleanly
-      await pool.end();
     }
   });
 
