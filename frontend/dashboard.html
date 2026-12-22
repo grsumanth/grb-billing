@@ -1322,6 +1322,27 @@ input[type=number]{font-family:var(--font-num)!important;font-size:16px!importan
 <script>
 const API = API_BASE + '/api';
 
+// ── IST (Asia/Kolkata) DATE & TIME HELPERS ──
+function parseBillDate(val) {
+  if (!val) return new Date();
+  if (val instanceof Date) return val;
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    // If ISO/SQL string has no timezone suffix ('Z' or +/-HH:MM), treat it as UTC
+    if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(trimmed)) {
+      return new Date(trimmed.replace(' ', 'T') + 'Z');
+    }
+    return new Date(trimmed);
+  }
+  return new Date(val);
+}
+function fmtDateIST(val, opts) {
+  return parseBillDate(val).toLocaleDateString('en-IN', Object.assign({ timeZone: 'Asia/Kolkata' }, opts || {}));
+}
+function fmtTimeIST(val, opts) {
+  return parseBillDate(val).toLocaleTimeString('en-IN', Object.assign({ hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }, opts || {}));
+}
+
 // ── STATE VARIABLES ──
 let prods=[], custs=[], bills=[], curBill=[];
 let galleryItems=[];
@@ -2301,8 +2322,8 @@ async function printBill(){
     const cust=custs.find(c=>c.id===cid);
     const addr=cust?cust.address:'';
     const now=new Date();
-    const ds=now.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
-    const ts=now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+    const ds=fmtDateIST(now,{day:'2-digit',month:'short',year:'numeric'});
+    const ts=fmtTimeIST(now);
     const bW=parseFloat(document.getElementById('billW').value)||14.8;
     const bH=parseFloat(document.getElementById('billH').value)||21;
 
@@ -2429,8 +2450,8 @@ function todaySummary(){
 }
 
 function _renderLocalTodaySummary(){
-  const today = new Date().toLocaleDateString('en-IN');
-  const tb = bills.filter(b => b.date && new Date(b.date).toLocaleDateString('en-IN') === today);
+  const today = fmtDateIST(new Date());
+  const tb = bills.filter(b => b.date && fmtDateIST(b.date) === today);
   
   const elBills = document.getElementById('sBills');
   const elSales = document.getElementById('sSales');
@@ -2453,7 +2474,7 @@ function _renderLocalTodaySummary(){
       const itemsCount = b.items || (b.bill_items ? b.bill_items.length : 0) || 0;
       return `<div class="rbi">
         <span class="rbn">${x(b.customer)}</span><span class="rba">₹${formattedTotal}</span>
-        <br/><span class="rbt">${t.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} · ${itemsCount} item(s)</span>
+        <br/><span class="rbt">${fmtTimeIST(b.date)} · ${itemsCount} item(s)</span>
       </div>`;
     }).join('');
   }
@@ -2577,7 +2598,7 @@ function _renderBillHistoryTable(){
           
       hb.innerHTML += `<tr>
         <td><code style="font-size:.76rem;background:#fff0e8;color:#780116;padding:.13rem .45rem;border-radius:5px">${b.id}</code></td>
-        <td class="nw">${d.toLocaleDateString('en-IN')} ${d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</td>
+        <td class="nw">${fmtDateIST(b.date)} ${fmtTimeIST(b.date)}</td>
         <td class="nw"><strong>${x(b.customer)}</strong>${b.phone ? `<br/><span style="font-size:.73rem;color:var(--muted);">${x(b.phone)}</span>` : ''}</td>
         <td style="font-family:var(--font-num)">${itemCount}</td>
         <td style="font-family:var(--font-num)">${parsedGst > 0 ? '₹' + parsedGst.toFixed(2) : '—'}</td>
@@ -2639,7 +2660,7 @@ function renderOutstandingTable(filter = '') {
         
     obBody.innerHTML += `<tr>
       <td><code style="font-size:.76rem;background:#fff0e8;color:#780116;padding:.13rem .45rem;border-radius:5px">${b.id}</code></td>
-      <td class="nw">${d.toLocaleDateString('en-IN')} ${d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</td>
+      <td class="nw">${fmtDateIST(b.date)} ${fmtTimeIST(b.date)}</td>
       <td class="nw"><strong>${x(b.customer)}</strong></td>
       <td style="font-family:var(--font-num)">₹${total.toFixed(2)}</td>
       <td style="font-family:var(--font-num);color:#1a6b1a;">₹${paid.toFixed(2)}</td>
@@ -2763,9 +2784,9 @@ function reprintBill(id){
   if(!b||!b.bill_items||!b.bill_items.length){toast('Bill details not available for reprint.','error');return;}
   const bW=parseFloat(document.getElementById('billW').value)||14.8;
   const bH=parseFloat(document.getElementById('billH').value)||21;
-  const d=new Date(b.date);
-  const ds=d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
-  const ts=d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  const d=parseBillDate(b.date);
+  const ds=fmtDateIST(d,{day:'2-digit',month:'short',year:'numeric'});
+  const ts=fmtTimeIST(d);
   const cname=b.customer||b.customer_name||'';
   const cust=custs.find(c=>c.name===cname);
   const addr=cust?cust.address||'':'';
@@ -3109,15 +3130,38 @@ galleryItems=JSON.parse(localStorage.getItem('grb_gallery')||'[]');
 fillDrop();todaySummary();renderProds();renderCusts();
 loadFromBackend();
 loadBillSize();
-setTimeout(flushQueue,2000);
+if (typeof syncOfflineQueue === 'function') setTimeout(syncOfflineQueue, 2000);
 // Load user info and profile pic
 const _u=JSON.parse(localStorage.getItem('grb_user')||'{}');
 if(_u.name) document.getElementById('uname').textContent=_u.name;
 if(_u.profile_pic) updateTopbarPic(_u.profile_pic, _u.name);
 else if(_u.name) updateTopbarPic(null, _u.name);
 
+window._grbLogoDataUrl = window._grbLogoDataUrl || '';
+(function preloadBillLogo() {
+  try {
+    fetch('./logo.jpg', { cache: 'force-cache' })
+      .then(r => (r.ok ? r.blob() : null))
+      .then(blob => {
+        if (!blob) return;
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          if (typeof reader.result === 'string') window._grbLogoDataUrl = reader.result;
+        };
+        reader.readAsDataURL(blob);
+      })
+      .catch(() => {});
+  } catch (e) {}
+})();
+
+function getBillLogoUrl() {
+  if (window._grbLogoDataUrl) return window._grbLogoDataUrl;
+  const origin = (window.location.origin && window.location.origin !== 'null') ? window.location.origin : '';
+  return origin ? (origin + '/logo.jpg') : 'logo.jpg';
+}
+
 function getBillHtml(bno, cname, addr, ds, ts, rows, sub, gst, grand, gstOn, gstPct, bW, bH, type = 'INVOICE', showBalance = true, previousBalance = 0, amountPaid = 0, balanceAmount = 0) {
-  const logoUrl = 'https://i.pinimg.com/1200x/7e/cf/ec/7ecfec130f976641dbbe349abfdbccee.jpg';
+  const logoUrl = getBillLogoUrl();
   const typeLabel = gstOn ? 'TAX INVOICE' : 'ESTIMATE';
   const itemsTotal = sub + gst;
   const displayTotal = showBalance ? grand : itemsTotal;
@@ -3247,7 +3291,20 @@ function openBillPrintWindow(bno,cname,addr,ds,ts,rows,sub,gst,grand,gstOn,gstPc
   const w=window.open('','_blank','width=600,height=800');
   if(!w){toast('Please allow popups for printing.','error');return;}
   w.document.write(html);w.document.close();w.focus();
-  setTimeout(()=>w.print(),500);
+  let printed = false;
+  const triggerPrint = () => {
+    if (printed || w.closed) return;
+    printed = true;
+    w.print();
+  };
+  const imgs = w.document.images;
+  if (imgs && imgs.length > 0 && !imgs[0].complete) {
+    imgs[0].addEventListener('load', () => setTimeout(triggerPrint, 100), { once: true });
+    imgs[0].addEventListener('error', triggerPrint, { once: true });
+    setTimeout(triggerPrint, 1500);
+  } else {
+    setTimeout(triggerPrint, 250);
+  }
 }
 
 // ── VIEW BILL REPORT ─────────────────────────────────
@@ -3278,13 +3335,13 @@ async function viewBillReport(id){
             <div style="font-weight: bold; margin-bottom: 4px; color: #780116;">Payment History:</div>
             <table style="width: 100%; border-collapse: collapse; font-size: 10px;">
               ${history.map(h => {
-                const hd = new Date(h.changed_at);
+                const hd = parseBillDate(h.changed_at);
                 const rec = (parseFloat(h.new_paid) - parseFloat(h.old_paid)) || 0;
                 const isCarry = h.note && h.note.includes('Carried forward');
                 const amtDisp = isCarry ? 'Carried Forward' : `Received: ₹${rec.toFixed(2)}`;
                 return `
                   <tr>
-                    <td style="padding: 2px 0; color: #555;" class="num">${hd.toLocaleDateString('en-IN')} ${hd.toLocaleTimeString('en-IN', {hour: '2-digit', minute:'2-digit'})}</td>
+                    <td style="padding: 2px 0; color: #555;" class="num">${fmtDateIST(hd)} ${fmtTimeIST(hd)}</td>
                     <td style="padding: 2px 0; text-align: right; font-weight: bold;" class="num">${amtDisp} (Bal: ₹${(parseFloat(h.new_balance) || 0).toFixed(2)})</td>
                   </tr>
                   ${h.note && !isCarry ? `<tr><td colspan="2" style="color: #666; font-style: italic; padding-bottom: 4px; padding-left: 8px;">— ${x(h.note)}</td></tr>` : ''}
@@ -3299,9 +3356,9 @@ async function viewBillReport(id){
     }
   }
 
-  const d=new Date(b.date||b.created_at||Date.now());
-  const ds=d.toLocaleDateString('en-IN',{day:'2-digit',month:'long',year:'numeric'});
-  const ts=d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  const d=parseBillDate(b.date||b.created_at||Date.now());
+  const ds=fmtDateIST(d,{day:'2-digit',month:'long',year:'numeric'});
+  const ts=fmtTimeIST(d);
   const sub=parseFloat(b.subtotal||b.total||0);
   const gstAmt=parseFloat(b.gst||b.gst_amount||0);
   const grand=parseFloat(b.total||0);
@@ -3309,7 +3366,7 @@ async function viewBillReport(id){
   const cname=b.customer||b.customer_name||'—';
   const cust=custs.find(c=>c.name===cname);
   const addr=cust?cust.address||'':'';
-  const logoUrl = 'https://i.pinimg.com/1200x/7e/cf/ec/7ecfec130f976641dbbe349abfdbccee.jpg';
+  const logoUrl = getBillLogoUrl();
   const typeLabel = gstAmt > 0 ? 'TAX INVOICE' : 'ESTIMATE';
   const itemRows=items.length?items.map((it,i)=>`
     <tr>
@@ -3456,9 +3513,9 @@ function printFromViewModal(){
   if(!b){toast('Bill data not available.','error');return;}
   const bW=parseFloat(document.getElementById('billW').value)||14.8;
   const bH=parseFloat(document.getElementById('billH').value)||21;
-  const d=new Date(b.date||b.created_at||Date.now());
-  const ds=d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
-  const ts=d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  const d=parseBillDate(b.date||b.created_at||Date.now());
+  const ds=fmtDateIST(d,{day:'2-digit',month:'short',year:'numeric'});
+  const ts=fmtTimeIST(d);
   const cname=b.customer||b.customer_name||'';
   const cust=custs.find(c=>c.name===cname);
   const addr=cust?cust.address||'':'';
@@ -3528,9 +3585,9 @@ function buildWhatsAppBillText(bill, items) {
     origin = 'https://grb-billing.onrender.com';
   }
   const pdfUrl = bill.pdf_url || bill.gd_file_link || (origin + '/api/bills/' + billId + '/pdf?template=whatsapp');
-  const d = new Date(bill.date || bill.created_at || Date.now());
-  const ds = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-  const ts = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+  const d = parseBillDate(bill.date || bill.created_at || Date.now());
+  const ds = fmtDateIST(d, { day: '2-digit', month: 'short', year: 'numeric' });
+  const ts = fmtTimeIST(d);
   const typeLabel = gstAmt > 0 ? 'INVOICE' : 'ESTIMATE';
 
   const line = '———————————————————';
@@ -3734,8 +3791,8 @@ function updateClock() {
   const el = document.getElementById('liveDateTime');
   if (!el) return;
   const now = new Date();
-  const dateStr = now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-  const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const dateStr = fmtDateIST(now, { day: '2-digit', month: 'short', year: 'numeric' });
+  const timeStr = fmtTimeIST(now, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   el.textContent = `${dateStr} | ${timeStr}`;
 }
 setInterval(updateClock, 1000);
@@ -3765,7 +3822,7 @@ function filterHistoryByCard(filterType) {
   if (fromInput) fromInput.value = '';
   if (toInput) toInput.value = '';
 
-  const todayStr = new Date().toLocaleDateString('en-IN');
+  const todayStr = fmtDateIST(new Date());
   
   document.querySelectorAll('#hBody tr').forEach((row, i) => {
     const bill = bills[i];
@@ -3773,8 +3830,7 @@ function filterHistoryByCard(filterType) {
 
     let show = true;
     if (filterType === 'today') {
-      const d = new Date(bill.date);
-      show = d.toLocaleDateString('en-IN') === todayStr;
+      show = fmtDateIST(bill.date) === todayStr;
     } else if (filterType === 'paid') {
       show = bill.payment_status === 'paid';
     } else if (filterType === 'pending') {
@@ -3811,9 +3867,9 @@ async function viewCustHistory(custId) {
   document.getElementById('chOutstanding').textContent = '₹' + outstanding.toFixed(2);
   
   if (cbills.length > 0) {
-    const dates = cbills.map(b => new Date(b.created_at || b.date));
+    const dates = cbills.map(b => parseBillDate(b.created_at || b.date));
     const maxDate = new Date(Math.max(...dates));
-    document.getElementById('chLastPurchase').textContent = maxDate.toLocaleDateString('en-IN') + ' ' + maxDate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+    document.getElementById('chLastPurchase').textContent = fmtDateIST(maxDate) + ' ' + fmtTimeIST(maxDate);
   } else {
     document.getElementById('chLastPurchase').textContent = '—';
   }
@@ -3844,7 +3900,7 @@ async function viewCustHistory(custId) {
     listBody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:1rem;">No purchase history found</td></tr>';
   } else {
     cbills.forEach(b => {
-      const d = new Date(b.created_at || b.date);
+      const d = parseBillDate(b.created_at || b.date);
       const sub = parseFloat(b.subtotal) || 0;
       const gst = parseFloat(b.gst_amount || b.gst) || 0;
       const tot = parseFloat(b.total) || 0;
@@ -3860,7 +3916,7 @@ async function viewCustHistory(custId) {
           
       listBody.innerHTML += `<tr>
         <td><code style="font-size:.72rem;background:#fff0e8;color:#780116;padding:.1rem .35rem;border-radius:4px">${b.id}</code></td>
-        <td class="nw">${d.toLocaleDateString('en-IN')}</td>
+        <td class="nw">${fmtDateIST(d)}</td>
         <td class="num">₹${sub.toFixed(2)}</td>
         <td class="num">${gst > 0 ? '₹' + gst.toFixed(2) : '—'}</td>
         <td class="num"><strong>₹${tot.toFixed(2)}</strong></td>
