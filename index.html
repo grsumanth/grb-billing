@@ -4,6 +4,13 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
 <title>GRB Pooja Items — Login</title>
+<link rel="manifest" href="manifest.json"/>
+<meta name="theme-color" content="#780116"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="GRB Billing"/>
+<link rel="apple-touch-icon" href="icons/icon-192.png"/>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png"/>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Baloo+2:wght@400;600;700;800&display=swap" rel="stylesheet"/>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
@@ -16,10 +23,10 @@
   --font:'Baloo 2',cursive;
 }
 html{
-  overflow:hidden;
+  overflow-y:auto;
+  overflow-x:hidden;
   width:100%;height:100%;
-  position:fixed;
-  overscroll-behavior:none;
+  min-height:100dvh;
   -webkit-text-size-adjust:100%;
 }
 body{
@@ -27,13 +34,12 @@ body{
   background:var(--bg);
   color:var(--text);
   display:flex;align-items:center;justify-content:center;
-  padding:1rem;
-  width:100%;height:100%;
-  position:fixed;top:0;left:0;right:0;bottom:0;
+  padding:0.75rem;
+  width:100%;
+  min-height:100dvh;
   overflow-y:auto;overflow-x:hidden;
-  overscroll-behavior:none;
   -webkit-overflow-scrolling:touch;
-  touch-action:pan-y;
+  touch-action:manipulation;
 }
 body::before{
   content:'';position:fixed;inset:0;
@@ -63,14 +69,16 @@ body::before{
   position:relative;z-index:1;
   overflow-x:hidden;
   margin:auto;
-  padding-top:env(safe-area-inset-top);
-  padding-bottom:env(safe-area-inset-bottom);
+  padding-top:calc(0.75rem + env(safe-area-inset-top, 0px));
+  padding-bottom:calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  padding-left:max(0.5rem, env(safe-area-inset-left, 0px));
+  padding-right:max(0.5rem, env(safe-area-inset-right, 0px));
 }
 
 .brand-header{
   background:linear-gradient(135deg,var(--burg4),var(--burg3));
   border-radius:24px 24px 0 0;
-  padding:1.8rem 2rem 1.6rem;
+  padding:1.6rem 1.8rem 1.4rem;
   text-align:center;
   border-top:4px solid var(--burg);
   position:relative;overflow:hidden;
@@ -81,18 +89,19 @@ body::before{
   background:linear-gradient(90deg,var(--burg),var(--gold2),var(--gold),var(--gold2),var(--burg));
 }
 .logo-wrap{
-  width:80px;height:80px;border-radius:50%;
+  width:72px;height:72px;border-radius:50%;
   border:3px solid var(--gold);
-  margin:0 auto .9rem;overflow:hidden;
+  margin:0 auto .8rem;overflow:hidden;
   box-shadow:0 0 0 5px rgba(201,168,76,0.12),0 8px 24px rgba(0,0,0,0.4),0 0 30px rgba(201,168,76,0.15);
 }
 .logo-wrap img{width:100%;height:100%;object-fit:cover;}
 .brand-name{
   font-family:'Cinzel Decorative',serif;
-  font-size:1.8rem;font-weight:700;
+  font-size:clamp(1.4rem, 6vw, 1.8rem);font-weight:700;
   color:var(--gold2);
   text-shadow:0 2px 12px rgba(0,0,0,0.5),0 0 20px rgba(201,168,76,0.25);
   letter-spacing:3px;
+  line-height:1.2;
 }
 .brand-sub{
   font-size:.82rem;font-weight:600;
@@ -104,7 +113,7 @@ body::before{
 .login-card{
   background:var(--cream);
   border-radius:0 0 24px 24px;
-  padding:1.8rem 2rem 2rem;
+  padding:1.6rem 1.8rem 1.8rem;
   box-shadow:0 0 0 1px var(--cream3), 0 10px 40px rgba(120,1,22,0.06);
 }
 .login-title{
@@ -116,10 +125,11 @@ body::before{
 
 .tabs{display:flex;gap:.4rem;margin-bottom:1.1rem;}
 .tab{
-  flex:1;padding:.6rem;text-align:center;
+  flex:1;padding:.65rem;text-align:center;
   font-family:var(--font);font-size:.87rem;font-weight:700;
   cursor:pointer;border:2px solid var(--cream3);
   border-radius:11px;background:#fff;color:var(--muted);transition:all .22s;
+  min-height:44px;
 }
 .tab.on{
   background:linear-gradient(135deg,var(--burg3),var(--burg));
@@ -134,7 +144,7 @@ body::before{
 .field input,.field select{
   width:100%;padding:.72rem 1rem;border:2px solid var(--cream3);border-radius:11px;
   font-family:var(--font);font-size:16px;color:var(--text);background:var(--cream);
-  outline:none;transition:all .22s;
+  outline:none;transition:all .22s;min-height:46px;
 }
 .field input:focus,.field select:focus{
   border-color:var(--burg);background:#fff;box-shadow:0 0 0 3px rgba(120,1,22,0.08);
@@ -146,6 +156,7 @@ body::before{
   font-family:var(--font);font-size:1rem;font-weight:800;
   cursor:pointer;transition:all .22s;min-height:50px;
   box-shadow:0 4px 16px rgba(120,1,22,0.4);
+  touch-action:manipulation;
 }
 .btn:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(120,1,22,0.5);}
 .btn:active{transform:scale(.98);}
@@ -157,9 +168,28 @@ body::before{
 .forgot:hover{color:var(--burg);}
 .auth-form{display:none;}.auth-form.on{display:block;}
 .pass-wrap{position:relative;display:flex;align-items:center;width:100%;}
-.pass-wrap input{padding-right:45px!important;}
-.toggle-pass{position:absolute;right:14px;background:none;border:none;cursor:pointer;font-size:1.15rem;outline:none;user-select:none;color:var(--muted);display:flex;align-items:center;justify-content:center;}
-.toggle-pass:hover{color:var(--burg);}
+.pass-wrap input{padding-right:48px!important;}
+.toggle-pass{
+  position:absolute;right:4px;
+  background:none;border:none;cursor:pointer;
+  font-size:1.15rem;outline:none;user-select:none;
+  color:var(--muted);
+  display:flex;align-items:center;justify-content:center;
+  min-width:44px;min-height:44px;padding:10px;
+}
+.toggle-pass:hover,.toggle-pass:active{color:var(--burg);}
+
+/* ── Landscape mode for phones (height <= 520px) ── */
+@media (max-height: 520px) and (orientation: landscape) {
+  body { align-items: flex-start; padding: 0.5rem; }
+  .brand-header { padding: 0.8rem 1.2rem; }
+  .logo-wrap { width: 44px; height: 44px; margin-bottom: 0.3rem; }
+  .brand-name { font-size: 1.2rem; }
+  .brand-sub { display: none; }
+  .login-card { padding: 1rem 1.4rem 1.4rem; }
+  .login-sub { margin-bottom: 0.6rem; }
+  .field { margin-bottom: 0.5rem; }
+}
 </style>
 </head>
 <body>
@@ -201,14 +231,21 @@ body::before{
       <div class="field">
         <label>Security PIN</label>
         <div class="pass-wrap">
-          <input type="password" id="login-pin" placeholder="Enter 4 or 6-digit PIN" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" readonly onfocus="this.removeAttribute('readonly')"/>
+          <input type="password" id="login-pin" placeholder="Enter 4 to 8-digit PIN" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="current-password" readonly onfocus="this.removeAttribute('readonly')"/>
           <button type="button" class="toggle-pass" onclick="togglePass('login-pin', this)" tabindex="-1">👁️</button>
         </div>
       </div>
-      <button class="btn" id="btn-login-submit" onclick="doLogin()" style="margin-top:.8rem">Login to Dashboard</button>
+      <div style="display:flex; align-items:center; gap:0.5rem; margin: 0.7rem 0 0.3rem;">
+        <input type="checkbox" id="remember-me" checked style="width:16px; height:16px; accent-color:var(--burg); cursor:pointer;"/>
+        <label for="remember-me" style="font-size:0.78rem; color:var(--muted); font-weight:600; cursor:pointer; margin-bottom:0; text-transform:none;">Remember login on this device</label>
+      </div>
+      <button class="btn" id="btn-login-submit" onclick="doLogin()" style="margin-top:.6rem">Login to Dashboard</button>
       <div style="display:flex; justify-content:space-between; margin-top:1.1rem; font-size:.8rem; font-weight:700;">
         <span onclick="alert('Please contact your database administrator to reset your security PIN.')" style="color:var(--muted); cursor:pointer; text-decoration:none;">Forgot PIN?</span>
         <span onclick="alert('To change your Security PIN, please login first and go to the Profile Settings tab.')" style="color:var(--burg); cursor:pointer; text-decoration:none;">Change PIN</span>
+      </div>
+      <div style="margin-top:1.2rem; pt:0.8rem; border-top:1px dashed var(--cream3); text-align:center; padding-top:0.8rem;">
+        <a href="/admin" style="font-size:0.82rem; color:var(--burg); font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:0.3rem;">👑 Looking for Owner & Admin Portal? Open here →</a>
       </div>
     </div>
 
@@ -219,7 +256,7 @@ body::before{
       <div class="field">
         <label>Security PIN</label>
         <div class="pass-wrap">
-          <input type="password" id="signup-pin" placeholder="Enter 4 or 6-digit PIN" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')"/>
+          <input type="password" id="signup-pin" placeholder="Enter 4 to 8-digit PIN" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')"/>
           <button type="button" class="toggle-pass" onclick="togglePass('signup-pin', this)" tabindex="-1">👁️</button>
         </div>
       </div>
@@ -231,7 +268,8 @@ body::before{
 <script src="config.js"></script>
 <script>
 if(window.history && window.history.replaceState) window.history.replaceState(null,'',window.location.href);
-if(localStorage.getItem('grb_token')) window.location.replace('dashboard.html');
+const activeToken = localStorage.getItem('grb_token') || localStorage.getItem('grb_auth_token') || localStorage.getItem('token');
+if(activeToken) window.location.replace('dashboard.html');
 
 document.addEventListener('DOMContentLoaded', () => {
   prefillUsername();
@@ -270,13 +308,16 @@ function switchTab(tab){
 }
 function showMsg(id,text,type){const el=document.getElementById(id);el.textContent=text;el.className='msg '+type;}
 
+let isAuthBusy = false;
 async function doLogin(){
+  if(isAuthBusy) return;
   const username=document.getElementById('login-username').value.trim();
   const pin=document.getElementById('login-pin').value;
   if(!username||!pin){showMsg('login-msg','Please fill in all fields.','error');return;}
-  if(!/^\d{4}$|^\d{6}$/.test(pin)){showMsg('login-msg','Security PIN must be 4 or 6 digits.','error');return;}
+  if(!/^\d{4,8}$/.test(pin)){showMsg('login-msg','Security PIN must be between 4 and 8 digits.','error');return;}
   const btn=document.querySelector('#form-login .btn');
   btn.textContent='Logging in...';btn.disabled=true;
+  isAuthBusy = true;
   try{
     const res=await fetch(API_BASE + '/api/auth/login',{
       method:'POST',
@@ -285,24 +326,38 @@ async function doLogin(){
     });
     const data=await res.json();
     if(!res.ok){showMsg('login-msg',data.error,'error');return;}
+    
+    // Unified session storage across all portals
     localStorage.setItem('grb_token',data.token);
     localStorage.setItem('grb_user',JSON.stringify(data.user));
+    localStorage.setItem('grb_auth_token',data.token);
+    localStorage.setItem('grb_auth_user',JSON.stringify(data.user));
+    localStorage.setItem('token',data.token);
+    localStorage.setItem('grb_new_username', username.toLowerCase());
+
+    const remember = document.getElementById('remember-me')?.checked;
+    if(remember){
+      localStorage.setItem('grb_remember_me', 'true');
+    }
+
     showMsg('login-msg','Login successful! Redirecting...','success');
     setTimeout(()=>window.location.replace('dashboard.html'),800);
   }catch(e){showMsg('login-msg','Connection error. Please try again.','error');}
-  finally{btn.textContent='Login to Dashboard';btn.disabled=false;}
+  finally{btn.textContent='Login to Dashboard';btn.disabled=false;isAuthBusy=false;}
 }
 
 async function doSignup(){
+  if(isAuthBusy) return;
   const name=document.getElementById('signup-name').value.trim();
   const username=document.getElementById('signup-username').value.trim();
   const pin=document.getElementById('signup-pin').value;
   if(!name||!username||!pin){showMsg('signup-msg','Please fill in all fields.','error');return;}
   if(username.length < 3) {showMsg('signup-msg','Username must be at least 3 characters.','error');return;}
   if(!/^[a-zA-Z0-9_.]+$/.test(username)){showMsg('signup-msg','Username must contain only alphanumeric, dots or underscores.','error');return;}
-  if(!/^\d{4}$|^\d{6}$/.test(pin)){showMsg('signup-msg','Security PIN must be exactly 4 or 6 digits.','error');return;}
+  if(!/^\d{4,8}$/.test(pin)){showMsg('signup-msg','Security PIN must be between 4 and 8 digits.','error');return;}
   const btn=document.querySelector('#form-signup .btn');
   btn.textContent='Creating account...';btn.disabled=true;
+  isAuthBusy = true;
   try{
     const res=await fetch(API_BASE + '/api/auth/signup',{
       method:'POST',
@@ -326,7 +381,7 @@ async function doSignup(){
       prefillUsername();
     }, 1500);
   }catch(e){showMsg('signup-msg','Connection error. Please try again.','error');}
-  finally{btn.textContent='Create Account';btn.disabled=false;}
+  finally{btn.textContent='Create Account';btn.disabled=false;isAuthBusy=false;}
 }
 
 function togglePass(inputId, btn){
@@ -368,6 +423,17 @@ document.addEventListener('touchend', function(e){
 document.addEventListener('gesturestart', function(e){ e.preventDefault(); }, {passive: false});
 document.addEventListener('gesturechange', function(e){ e.preventDefault(); }, {passive: false});
 document.addEventListener('gestureend', function(e){ e.preventDefault(); }, {passive: false});
+
+// ── PWA SERVICE WORKER REGISTRATION ──
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      console.log('[SW] Registered successfully, scope:', reg.scope);
+    }).catch((err) => {
+      console.warn('[SW] Registration failed:', err);
+    });
+  });
+}
 </script>
 </body>
 </html>
